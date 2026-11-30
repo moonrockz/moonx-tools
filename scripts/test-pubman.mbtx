@@ -1,13 +1,12 @@
 ----
 import {
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/async@0.22.7/fs",
-  "moonbitlang/async@0.22.7/process",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/encoding/base64",
-  "moonbitlang/x@0.5.5/crypto",
-  "moonbitlang/x@0.5.5/sys",
+  "moonbitlang/x@0.5.9/crypto",
 }
 ----
 
@@ -26,8 +25,14 @@ async fn call(
   args : Array[String],
   cwd : String,
 ) -> (Int32, String, String) {
-  let (code, out, err) = @process.collect_output(cmd, args[:], cwd=cwd[:])
-  (code, out.text(), err.text())
+  let result = @process.run(
+    cmd,
+    args[:],
+    cwd=cwd[:],
+    stdout=Collect,
+    stderr=Collect,
+  )
+  (result.exit_code, result.stdout_text(), result.stderr_text())
 }
 
 ///|
@@ -58,7 +63,7 @@ async fn snapshot(root : String) -> Json {
     } else {
       m[name] = Json::string(
         @crypto.bytes_to_hex_string(
-          @crypto.sha256(@fs.read_file(path).binary()),
+          @crypto.sha256(@fs.read_binary(path)),
         ),
       )
     }
@@ -91,7 +96,7 @@ async fn cli(
 async fn main {
   if @env.get_env_var("OS") == Some("Windows_NT") {
     eprintln("test:pubman needs a Linux or macOS host")
-    @sys.exit(1)
+    @env.exit(1)
   }
   let root = @fs.realpath(@env.current_dir().unwrap())
   gate_contract(root)
@@ -132,7 +137,7 @@ async fn main {
   )
   @fs.rename(hidden, fixture, replace=false)
   moved = false
-  let receipt = @fs.read_file(bundle + "/verification.json").binary()
+  let receipt = @fs.read_binary(bundle + "/verification.json")
   for (cmd, prefix) in [(exe, []), ("moonrun", [wasm, "--"])] {
     for c in ["plan", "pack", "verify", "publish"] {
       let input = if c == "plan" || c == "pack" {
@@ -193,7 +198,7 @@ async fn main {
       assert_true(out.contains("pubman"))
     }
   }
-  assert_eq(@fs.read_file(bundle + "/verification.json").binary(), receipt)
+  assert_eq(@fs.read_binary(bundle + "/verification.json"), receipt)
   // Preview without a receipt cannot qualify a release.
   @fs.rename(bundle + "/verification.json", bundle + "/verification.saved")
   ignore(
@@ -214,8 +219,8 @@ async fn main {
   @fs.rename(bundle + "/verification.saved", bundle + "/verification.json")
   negative_consumers(exe, bundle, root)
   // Tarball mutation invalidates local validation before any registry operation.
-  let tgz = @fs.read_file(bundle + "/payload/package.tgz").binary()
-  @fs.write_file(bundle + "/payload/package.tgz", "tampered")
+  let tgz = @fs.read_binary(bundle + "/payload/package.tgz")
+  @fs.write_text(bundle + "/payload/package.tgz", "tampered")
   let tampered = cli(
     exe,
     [],
@@ -224,8 +229,8 @@ async fn main {
     1,
   )
   assert_eq(get(get(tampered, "error"), "code"), "BUNDLE_TAMPERED")
-  @fs.write_file(bundle + "/payload/package.tgz", tgz)
-  assert_eq(@fs.read_file(bundle + "/verification.json").binary(), receipt)
+  @fs.write_binary(bundle + "/payload/package.tgz", tgz)
+  assert_eq(@fs.read_binary(bundle + "/verification.json"), receipt)
   println(
     "pubman: installed Node/Chromium/NodeNext/Bundler checks and native/wasm previews passed",
   )
@@ -238,7 +243,7 @@ async fn clone_tree(src : String, dest : String) -> Unit {
     if @fs.kind(src + "/" + name) is Directory {
       clone_tree(src + "/" + name, dest + "/" + name)
     } else {
-      @fs.write_file(dest + "/" + name, @fs.read_file(src + "/" + name))
+      @fs.write_binary(dest + "/" + name, @fs.read_binary(src + "/" + name))
     }
   }
 }
@@ -258,7 +263,7 @@ async fn flat_inventory(root : String, prefix~ : String = "") -> Json {
     } else {
       m[prefix + name] = Json::string(
         @crypto.bytes_to_hex_string(
-          @crypto.sha256(@fs.read_file(path).binary()),
+          @crypto.sha256(@fs.read_binary(path)),
         ),
       )
     }
@@ -274,7 +279,7 @@ async fn negative_consumers(
 ) -> Unit {
   for defect in ["any", "unresolved", "missing-wasm-types", "runtime"] {
     let work = @fs.realpath(@fs.tmpdir(prefix="pubman-negative-"))
-    defer @fs.rmdir(work, recursive=true)
+    defer @fs.remove(work, recursive=true)
     let candidate = work + "/bundle"
     clone_tree(bundle, candidate)
     ignore(
@@ -288,16 +293,14 @@ async fn negative_consumers(
     match defect {
       "any" => {
         let path = pkg + "/js/index.d.ts"
-        let text = @fs.read_file(path)
-          .text()
+        let text = @fs.read_text(path)
           .replace(old="MoonBit.String", new="any")
           .replace(old="MoonBit.Int", new="any")
-        @fs.write_file(path, text)
+        @fs.write_text(path, text)
         let path = pkg + "/wasm/index.d.ts"
-        @fs.write_file(
+        @fs.write_text(
           path,
-          @fs.read_file(path)
-          .text()
+          @fs.read_text(path)
           .replace(old=": string", new=": any")
           .replace(old=": number", new=": any"),
         )
@@ -305,7 +308,7 @@ async fn negative_consumers(
       "unresolved" => @fs.remove(pkg + "/js/moonbit.d.ts")
       "missing-wasm-types" => @fs.remove(pkg + "/wasm/index.d.ts")
       _ =>
-        @fs.write_file(
+        @fs.write_text(
           pkg + "/js/index.mjs",
           "export const greet=()=>42; export const add=(a,b)=>a+b; export const quotient=(a,b)=>b===0?-1:Math.trunc(a/b);\n",
         )
@@ -320,15 +323,15 @@ async fn negative_consumers(
     guard packed is Array(items) && get(items[0], "filename") is String(name) else {
       abort("npm pack result")
     }
-    @fs.write_file(
+    @fs.write_binary(
       candidate + "/payload/package.tgz",
-      @fs.read_file(work + "/" + name),
+      @fs.read_binary(work + "/" + name),
     )
-    @fs.write_file(
+    @fs.write_text(
       candidate + "/payload/npm-inventory.json",
       flat_inventory(pkg).stringify(),
     )
-    guard @json.parse(@fs.read_file(candidate + "/bundle.json").text())
+    guard @json.parse(@fs.read_text(candidate + "/bundle.json"))
       is Object(meta) else {
       abort("bundle")
     }
@@ -339,12 +342,12 @@ async fn negative_consumers(
       @base64.encode(
         Bytes::from_array(
           @crypto.sha512(
-            @fs.read_file(candidate + "/payload/package.tgz").binary(),
+            @fs.read_binary(candidate + "/payload/package.tgz"),
           )[:],
         )[:],
       ),
     )
-    @fs.write_file(candidate + "/bundle.json", Json::object(next).stringify())
+    @fs.write_text(candidate + "/bundle.json", Json::object(next).stringify())
     let result = cli(
       exe,
       [],
@@ -369,7 +372,7 @@ async fn negative_consumers(
 /// Exercise the actual checked-in aggregate expression against success,
 /// failure, cancellation, skip and missing required consumer or Windows host results.
 async fn gate_contract(root : String) -> Unit {
-  let workflow = @fs.read_file(root + "/.github/workflows/ci.yml").text()
+  let workflow = @fs.read_text(root + "/.github/workflows/ci.yml")
   guard workflow.find("jq -e '") is Some(start) else {
     abort("missing CI gate")
   }
@@ -412,7 +415,7 @@ async fn gate_contract(root : String) -> Unit {
       assert_eq(code == 0, state == "success")
     }
   }
-  let release = @fs.read_file(root + "/.github/workflows/release.yml").text()
+  let release = @fs.read_text(root + "/.github/workflows/release.yml")
   assert_true(release.contains("run: mise run test:pubman"))
   assert_true(release.contains("needs: [plan, validate]"))
 }
@@ -420,13 +423,13 @@ async fn gate_contract(root : String) -> Unit {
 ///|
 async fn bundle_contract(bundle : String) -> Unit {
   let source = @json.parse(
-    @fs.read_file(bundle + "/payload/source-inventory.json").text(),
+    @fs.read_text(bundle + "/payload/source-inventory.json"),
   )
   assert_true(get(source, "core.mbt") is String(_))
   assert_true(get(source, "js/exports.mbt") is String(_))
   assert_true(get(source, "wasm/exports.mbt") is String(_))
   guard @json.parse(
-      @fs.read_file(bundle + "/payload/npm-inventory.json").text(),
+      @fs.read_text(bundle + "/payload/npm-inventory.json"),
     )
     is Object(files) else {
     abort("npm inventory")

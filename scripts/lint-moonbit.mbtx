@@ -1,9 +1,9 @@
 ----
 import {
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/async@0.22.7/process",
-  "moonbitlang/async@0.22.7/stdio",
-  "moonbitlang/x@0.5.5/sys",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
 }
 ----
 
@@ -14,7 +14,7 @@ import {
 
 ///|
 async fn moon(args : Array[String]) -> Int32 {
-  @process.run("moon", args, stdout=@stdio.stdout, stderr=@stdio.stderr)
+  @process.run("moon", args, stdout=Stdout, stderr=Stderr).exit_code
 }
 
 ///|
@@ -23,13 +23,13 @@ async fn main {
   let fmt = moon(["fmt", "--check"])
   if fmt != 0 {
     println("❌ Formatting issues found. Run 'mise run format' to fix.")
-    @sys.exit(if fmt > 0 { fmt } else { 1 })
+    @env.exit(if fmt > 0 { fmt } else { 1 })
   }
   println("🔍 Checking MoonBit code...")
   let check = moon(["check", "--deny-warn", "--no-mbti"])
   if check != 0 {
     println("❌ moon check reported problems.")
-    @sys.exit(if check > 0 { check } else { 1 })
+    @env.exit(if check > 0 { check } else { 1 })
   }
   println("✅ MoonBit lint complete")
 }

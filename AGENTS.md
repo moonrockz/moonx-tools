@@ -29,7 +29,7 @@ the core library before MoonBit scripts can compile and run through mise's post-
 
 - Put the script in `scripts/` and run it with `moonx scripts/<name>.mbtx`.
 - Declare its mise task in `.config/mise/config.toml`: `run = "moonx scripts/<name>.mbtx"`.
-- Use the standard library for I/O: `moonbitlang/core/async/process`, `moonbitlang/core/async/fs` and `moonbitlang/core/async/stdio` for processes/files/stdio, and `moonbitlang/core/env` for args, env and `exit`. Core imports take no version. Pin each mooncakes import: `"moonbitlang/x@0.5.9/crypto"`. Do not add the standalone `moonbitlang/async` package.
+- Use the standard library for I/O: `moonbitlang/core/async/process`, `moonbitlang/core/async/fs` and `moonbitlang/core/async/stdio` for processes/files/stdio, and `moonbitlang/core/env` for args, env and `exit`. Core imports take no version. Pin each mooncakes import: `"moonbitlang/x@0.5.9/crypto"`. Do not add the standalone `moonbitlang/async` package. The one exception: a script that imports `moonrockz/moonspec` or `moonrockz/expect` also requires `"moonbitlang/async@0.22.11" @standalone_async`, because those libraries still use the standalone package and only 0.22.11 and later share the core async runtime.
 - `@env.args()` has the binary at index 0; task args start at 1.
 - A `.mbtx` file cannot start with a shebang; keep the toml task declaration.
 - Exit non-zero on failure.

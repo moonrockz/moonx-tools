@@ -1,15 +1,17 @@
 ----
 import {
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/async@0.22.7/fs",
-  "moonbitlang/async@0.22.7/http",
-  "moonbitlang/async@0.22.7/process",
-  "moonbitlang/async@0.22.7/stdio",
-  "moonbitlang/x@0.5.5/sys",
+  "moonbitlang/core/async",
+  // moonspec and expect still depend on moonbitlang/async 0.22.4, whose event loop is not the
+  // one of moonbitlang/core/async. From 0.22.11 the two share one runtime, so require it here.
+  "moonbitlang/async@0.22.11" @standalone_async,
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
-  "moonrockz/moonspec@0.12.0/async" @moonspec,
-  "moonrockz/expect@0.6.1",
+  "moonrockz/moonspec@0.12.1/async" @moonspec,
+  "moonrockz/expect@0.7.0",
 }
 ----
 
@@ -739,7 +741,7 @@ fn mooncakes_version(text : String) -> Version? {
 ///|
 fn fail_with(message : String) -> Unit {
   eprintln("❌ \{message}")
-  @sys.exit(1)
+  @env.exit(1)
 }
 
 ///|
@@ -753,9 +755,9 @@ async fn run_or_fail(
     cmd,
     args,
     extra_env~,
-    stdout=@stdio.stdout,
-    stderr=@stdio.stderr,
-  )
+    stdout=Stdout,
+    stderr=Stderr,
+  ).exit_code
   if code != 0 {
     fail_with("`\{cmd} \{args.join(" ")}` failed with exit code \{code}")
   }
@@ -764,20 +766,20 @@ async fn run_or_fail(
 ///|
 /// Run a command and return its exit code and stdout. A command that cannot start gives code 1.
 async fn stdout_of(cmd : String, args : Array[String]) -> (Int, String) {
-  let (code, out, _) = @process.collect_output(cmd, args) catch {
-    _ => (1, b"", b"")
+  let result = @process.run(cmd, args, stdout=Collect, stderr=Discard) catch {
+    _ => return (1, "")
   }
-  (code, out.text())
+  (result.exit_code, result.stdout_text())
 }
 
 ///|
 /// Run a command and return its exit code and its stdout and stderr together. A command that cannot
 /// start gives code 1.
 async fn output_of(cmd : String, args : Array[String]) -> (Int, String) {
-  let (code, out, err) = @process.collect_output(cmd, args) catch {
+  let result = @process.run(cmd, args, stdout=Collect, stderr=Collect) catch {
     _ => return (1, "cannot start \{cmd}")
   }
-  (code, out.text() + err.text())
+  (result.exit_code, result.stdout_text() + result.stderr_text())
 }
 
 ///|
@@ -808,7 +810,7 @@ async fn computed_version() -> String {
 
 ///|
 async fn current_version() -> String {
-  match mod_version(@fs.read_file("moon.mod").text()) {
+  match mod_version(@fs.read_text("moon.mod")) {
     Some(v) => v
     None => {
       fail_with("moon.mod has no version")
@@ -902,15 +904,15 @@ async fn prepare(requested : String?, local_only : Bool) -> Unit {
   run_or_fail("moonx", ["scripts/versions.mbtx", "check", "\{version}"])
   // `git cliff --prepend` fails when the file does not exist; the first release starts an empty one.
   if !@fs.exists(changelog_path) {
-    @fs.write_file(changelog_path, "")
+    @fs.write_text(changelog_path, "")
   }
   run_or_fail(
     "git",
     ["cliff", "--unreleased", "--tag", tag, "--prepend", changelog_path],
     extra_env=github_env(),
   )
-  let changelog = tidy_changelog(@fs.read_file(changelog_path).text())
-  @fs.write_file(changelog_path, changelog)
+  let changelog = tidy_changelog(@fs.read_text(changelog_path))
+  @fs.write_text(changelog_path, changelog)
   run_or_fail("git", ["add", "--update"])
   run_or_fail("git", ["add", changelog_path])
   run_or_fail("git", ["commit", "-m", "chore(release): \{tag}"])
@@ -972,7 +974,7 @@ async fn run_plan() -> Unit {
   let ref_name = @env.get_env_var("GITHUB_REF_NAME").unwrap_or("")
   let dry_run = @env.get_env_var("DRY_RUN").unwrap_or("") == "true"
   let changelog = if @fs.exists(changelog_path) {
-    @fs.read_file(changelog_path).text()
+    @fs.read_text(changelog_path)
   } else {
     ""
   }
@@ -1025,7 +1027,7 @@ async fn run_plan() -> Unit {
       }
       match @env.get_env_var("GITHUB_OUTPUT") {
         Some(path) if path != "" =>
-          @fs.write_file(path, plan_outputs(p), append=true)
+          @fs.write_text(path, plan_outputs(p), append=true)
         _ => println(plan_outputs(p).trim_end())
       }
     }
@@ -1131,7 +1133,7 @@ async fn notes(version : String) -> Unit {
       return
     }
   }
-  match changelog_section(@fs.read_file(changelog_path).text(), version) {
+  match changelog_section(@fs.read_text(changelog_path), version) {
     Some(section) => println(release_notes(version, section).trim_end())
     None => fail_with("CHANGELOG.md has no section for \{version}")
   }
@@ -1167,7 +1169,7 @@ async fn refresh() -> Unit {
     )
     return
   }
-  if unpushed_warning(branch, @fs.read_file(changelog_path).text(), pushed)
+  if unpushed_warning(branch, @fs.read_text(changelog_path), pushed)
     is Some(message) {
     eprintln(message)
   }
@@ -1326,7 +1328,7 @@ async fn status() -> Unit {
     println("info: \{run.trim()}")
   }
   if findings.iter().any(f => f is Problem(_)) {
-    @sys.exit(1)
+    @env.exit(1)
   }
 }
 
@@ -1346,7 +1348,7 @@ async fn main {
     ["status"] => status()
     _ => {
       eprintln(usage)
-      @sys.exit(2)
+      @env.exit(2)
     }
   }
 }

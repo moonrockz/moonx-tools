@@ -14,7 +14,7 @@ See proposal.md for the motivation. What was observed before planning:
 ## Goals / Non-Goals
 
 **Goals:**
-- No package in this repository imports `moonbitlang/async` or `moonbitlang/x/sys`. Only the moonspec and expect dependencies still pull in `moonbitlang/async`.
+- The apps import neither `moonbitlang/async` nor `moonbitlang/x/sys`. Scripts import neither, except for a temporary `moonbitlang/async@0.22.11` pin, which the scripts that use moonspec or expect need (see Decision 7).
 - No new deprecation warnings under the repository's `--deny-warn` checks.
 - Doctor assessments are exact about the Zig version and the runtime defects that were verified.
 
@@ -45,6 +45,13 @@ See proposal.md for the motivation. What was observed before planning:
 5. **Fixture exports.** Use the `#export_name` attributes in `fixtures/pubman-consumer` that the 1.0.0-rc1 deprecation message names. The test-pubman contracts check that the same JavaScript and Wasm export names still appear in the packed tarball.
 6. **OpenSpec 2.2.0 layout.** Accept the generated layout: real files in `.agents/skills/`, symlinks in `.claude/skills/` and `.grok/skills/`. The `.openspec-target` file lists every agent.
    - Alternative considered: copies per agent. OpenSpec 2.2.0 offers no copy mode.
+7. **Shared async runtime for moonspec scripts.**
+   - moonspec 0.12.1 and expect 0.7.0 still depend on `moonbitlang/async` 0.22.4. That version has its own event loop.
+   - A script that also uses `moonbitlang/core/async` then crashed in its `main` (`current_coroutine` unwrap). Its feature tests, which do not call core I/O, passed.
+   - `moonbitlang/async` 0.22.11 shares one runtime with core. The five scripts that import moonspec (`credentials`, `versions`, `test`, `publish`, `release`) therefore require `moonbitlang/async@0.22.11` under the alias `@standalone_async`, with a comment. Version resolution then picks 0.22.11 for moonspec and expect too.
+   - Remove the pin when moonspec and expect move to core async.
+   - Alternative considered: keep these scripts on the standalone package. Rejected, because the rest of the script would still mix two async APIs.
+8. **Experimental core async packages.** Moon 0.1.20261126 warns when a package imports experimental `moonbitlang/core/async` packages. Both apps acknowledge the packages they use with `options("allow-experimental-packages": [...])` in `moon.pkg`. `.mbtx` scripts do not get this warning.
 
 Backends and hosts:
 - **wasm:** the moonx script backend, the default for both apps.
@@ -56,7 +63,7 @@ Backends and hosts:
 ## Risks / Trade-offs
 
 - [1.0.0-rc1 is a release candidate, and the final 1.0 may change the API or runtime] → Pin exact versions. The doctor fingerprint makes a later toolchain report `ZC_TOOLCHAIN_UNVERIFIED` rather than wrong findings.
-- [Mixing standalone async 0.22.4 (through moonspec and expect) with core async in one test binary] → Run every moonspec script test under `--deny-warn`. When newer moonspec or expect versions that use core async are published, pin them and confirm `moonbitlang/async` drops out of the resolved dependencies.
+- [Mixing standalone async (through moonspec and expect) with core async in one program] → Require `moonbitlang/async@0.22.11`, which shares the core runtime (Decision 7). Run both the `main` and the tests of every moonspec script. When newer moonspec or expect versions that use core async are published, pin them and remove the 0.22.11 pin.
 - [TypeScript 7 changes `tsc` behavior or rejects options in pubman's generated `tsconfig.json`] → `mise run test:pubman` runs both NodeNext and Bundler consumers. Adjust only the generated config, keeping the declaration contract in npm-distribution.
 - [Node 26 or Playwright 1.65 changes the pubman consumer checks or browser download] → Covered by `test:pubman` locally and in CI.
 - [Zig 0.17.1 changes the headers that the header fix depends on] → Cross-build the consumer fixture and zig-cross for all Linux and darwin targets, and run the sync contracts with a 0.10.17 home and Zig 0.17.1.
