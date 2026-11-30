@@ -342,3 +342,116 @@ test "unverified toolchain step builds the assessed targets from a placeholder p
     ),
   )
 }
+
+///|
+fn rc1_environment() -> Environment {
+  {
+    ..stock_environment("full"),
+    compiler: Some("1.0.0-rc1+3c0520448"),
+    moon: Some("0.1.20261126"),
+    zig: Some("0.17.1"),
+    runtime_fingerprint: Some(
+      "e770e94f1be50932016ce5071f2a4af7c2e36693c9545ee54c32ac341fb679e3",
+    ),
+  }
+}
+
+///|
+test "MoonBit 1.0.0-rc1 is assessed with Zig 0.17.1 and no runtime NAME_MAX defect" {
+  let env = rc1_environment()
+  let result = report(env, [LinuxX64, DarwinArm64])
+  assert_eq(result.status, "warning")
+  assert_eq(result.findings.map(f => f.code), [
+    "ZC_LINUX_NAME_MAX", "ZC_DARWIN_VNODE_HEADER",
+  ])
+  let linux = result.findings[0]
+  assert_true(linux.applicability.contains("1.0.0-rc1+3c0520448"))
+  assert_true(linux.applicability.contains("Zig 0.17.1"))
+  assert_true(linux.message.contains("The MoonBit runtime includes limits.h."))
+  assert_true(linux.message.contains("-DNAME_MAX=255"))
+  assert_false(linux.message.contains("full runtime dir.c"))
+  assert_false(sync_eligible(env))
+  // Zig 0.17.0 was not assessed with this toolchain.
+  let older_zig = report({ ..env, zig: Some("0.17.0"), }, [LinuxX64])
+  assert_eq(older_zig.findings.map(f => f.code), ["ZC_TOOLCHAIN_UNVERIFIED"])
+}
+
+///|
+test "every assessed toolchain supports Zig 0.17.1" {
+  let toolchains = [
+    ("0.10.17+d971670cd", "0.1.20261023", stock_runtime_fingerprint),
+    (
+      "0.10.18+6c83a7f62", "0.1.20261028", "2f3e28288883bc669aacf961b6e0a04eede59f5ca09d7c838cf70e3651fc5e7f",
+    ),
+    (
+      "0.10.20+65efd5b93", "0.1.20261104", "9460b04586700bdff229393bca37473f18db42fb0cfc4711394e7ea410899ab0",
+    ),
+    (
+      "1.0.0-rc1+3c0520448", "0.1.20261126", "e770e94f1be50932016ce5071f2a4af7c2e36693c9545ee54c32ac341fb679e3",
+    ),
+  ]
+  for toolchain in toolchains {
+    let (compiler, moon, fingerprint) = toolchain
+    let env = {
+      ..stock_environment("full"),
+      compiler: Some(compiler),
+      moon: Some(moon),
+      zig: Some("0.17.1"),
+      runtime_fingerprint: Some(fingerprint),
+    }
+    let result = report(env, [LinuxArm64, DarwinX64])
+    assert_eq(result.findings.map(f => f.code), [
+      "ZC_LINUX_NAME_MAX", "ZC_DARWIN_VNODE_HEADER",
+    ])
+    assert_true(result.findings[0].applicability.contains("Zig 0.17.1"))
+  }
+}
+
+///|
+test "an assessed compiler with an unsupported Zig version is unverified" {
+  let env = {
+    ..stock_environment("full"),
+    compiler: Some("0.10.20+65efd5b93"),
+    moon: Some("0.1.20261104"),
+    zig: Some("0.16.0"),
+    runtime_fingerprint: Some(
+      "9460b04586700bdff229393bca37473f18db42fb0cfc4711394e7ea410899ab0",
+    ),
+  }
+  let result = report(env, [LinuxX64])
+  assert_eq(result.findings.map(f => f.code), ["ZC_TOOLCHAIN_UNVERIFIED"])
+}
+
+///|
+test "sync runtime with MoonBit 0.10.17 accepts Zig 0.17.1" {
+  let env = { ..stock_environment("sync"), zig: Some("0.17.1"), }
+  assert_true(sync_eligible(env))
+  let result = report(env, [LinuxX64])
+  assert_true(result.findings.any(f => f.code == "ZC_COMPATIBILITY_MODE"))
+  let refused = report({ ..env, zig: Some("0.16.0"), }, [LinuxX64])
+  guard refused.findings.search_by(f => f.code == "ZC_SYNC_UNAVAILABLE")
+    is Some(index) else {
+    abort("sync refusal")
+  }
+  assert_true(refused.findings[index].message.contains("Zig 0.17.0 or 0.17.1"))
+}
+
+///|
+test "the old 0.10.15 pin needs no header fix with Zig 0.17.1" {
+  let env = {
+    ..stock_environment("full"),
+    compiler: Some("0.10.15+943464bfa"),
+    moon: Some("0.1.20261012"),
+    zig: Some("0.17.1"),
+    runtime_fingerprint: Some(
+      "0c0a95f4fa7e59715b57ec30962c34f642a5caff0b28535c5933278c691fd23c",
+    ),
+  }
+  assert_true(old_toolchain(env))
+  assert_eq(header_flags(LinuxX64, env, "/w"), [])
+  assert_false(
+    report(env, [LinuxX64]).findings.any(f => {
+      f.code == "ZC_TOOLCHAIN_UNVERIFIED"
+    }),
+  )
+}
