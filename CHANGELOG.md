@@ -8,7 +8,7 @@ is 0.x, a minor release can contain breaking changes.
 
 ## [0.5.0] - 2026-11-30
 
-<!-- Highlights: replace this comment with a few sentences on what this release brings. -->
+`zig-cross doctor` now assesses the MoonBit `1.0.0-rc1+3c0520448` full runtime with moon `0.1.20261126` and Zig `0.17.1`. This runtime includes `limits.h` but still includes `sys/vnode.h` on macOS, so `ZC_LINUX_NAME_MAX` now says that the `-DNAME_MAX=255` flag is for `moonbitlang/async` C stubs, and the darwin shim stays. Zig `0.17.1` is also assessed for MoonBit 0.10.17 (full and sync), 0.10.18, 0.10.20 and the 0.10.15 no-fix check; Zig `0.17.0` stays accepted for the 0.10.x toolchains. zig-cross and pubman now run on `moonbitlang/core/async` and no longer depend on `moonbitlang/async` or `moonbitlang/x/sys`. A `doctor` probe now stops a tool as soon as its output passes 64 KiB, instead of collecting all of it first. The pinned toolchain is MoonBit `1.0.0-rc1+3c0520448` with Zig `0.17.1`, moonspec 0.13.0 and expect 0.8.0. This is a minor release because it adds a feature, the 1.0.0-rc1 and Zig 0.17.1 assessments.
 
 ### 🚀 Features
 
