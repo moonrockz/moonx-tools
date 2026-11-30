@@ -1,11 +1,10 @@
 ----
 import {
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/async@0.22.7/fs",
-  "moonbitlang/async@0.22.7/process",
-  "moonbitlang/async@0.22.7/stdio",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
-  "moonbitlang/x@0.5.5/sys",
 }
 ----
 
@@ -32,7 +31,7 @@ let consumer : String = "fixtures/consumer"
 ///|
 fn fail_with(message : String) -> Unit {
   eprintln("❌ \{message}")
-  @sys.exit(1)
+  @env.exit(1)
 }
 
 ///|
@@ -47,9 +46,9 @@ async fn run_step(
     cmd,
     args,
     extra_env~,
-    stdout=@stdio.stdout,
-    stderr=@stdio.stderr,
-  )
+    stdout=Stdout,
+    stderr=Stderr,
+  ).exit_code
   if code != 0 {
     fail_with("\{label} failed with exit code \{code}.")
   }
@@ -58,10 +57,10 @@ async fn run_step(
 ///|
 /// Run a command and return its exit code and stdout. A command that cannot start gives code 1.
 async fn stdout_of(cmd : String, args : Array[String]) -> (Int32, String) {
-  let (code, out, _) = @process.collect_output(cmd, args) catch {
-    _ => (1, b"", b"")
+  let result = @process.run(cmd, args, stdout=Collect, stderr=Discard) catch {
+    _ => return (1, "")
   }
-  (code, out.text())
+  (result.exit_code, result.stdout_text())
 }
 
 ///|
@@ -103,7 +102,7 @@ async fn find_exe(dir : String) -> String? {
 async fn main {
   if @env.get_env_var("OS") == Some("Windows_NT") {
     eprintln("test:consumer needs a Linux or macOS host")
-    @sys.exit(1)
+    @env.exit(1)
   }
   let (_, os_out) = stdout_of("uname", ["-s"])
   let (_, arch_out) = stdout_of("uname", ["-m"])
@@ -142,10 +141,11 @@ async fn main {
         "no host .exe under _build/native/release/build/moonrockz/consumer after the native build",
       )
   }
-  // 5. Full runtime for the Linux and macOS targets. zig-cross itself uses moonbitlang/async/fs, so
-  //    the build compiles the runtime dir.c and fs.c and the async C stubs with the header fix.
+  // 5. Full runtime for the Linux and macOS targets. zig-cross itself uses moonbitlang/core/async/fs,
+  //    whose native code is in the runtime, so the build compiles the runtime dir.c and fs.c with the
+  //    header fix.
   run_step(
-    "Linux and macOS targets with the full runtime and moonbitlang/async",
+    "Linux and macOS targets with the full runtime and moonbitlang/core/async",
     "moon",
     [
       "run", "apps/zig-cross", "--target", "wasm", "--", "build", "--target-dir",

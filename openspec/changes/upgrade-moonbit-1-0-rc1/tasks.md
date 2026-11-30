@@ -32,10 +32,10 @@
 
 ## 4. Migrate the task scripts to core async
 
-- [ ] 4.1 Migrate the small scripts (`build`, `check`, `clean`, `format`, `hooks-install`, `lint`, `lint-moonbit`, `lint-yaml`, `openspec`, `test-scripts`, `validate-packages`) to core async and `@env.exit`. Verify that `mise run lint`, `mise run validate`, `mise run hooks:install` and `mise run openspec:sync` run, with no diff from the last of them
-- [ ] 4.2 Migrate the scripts that use moonspec (`credentials`, `versions`, `test`, `publish`, `release`), including `@http.get` in `release.mbtx`. Bump `moonrockz/moonspec` and `moonrockz/expect` to their latest published versions. Verify with `mise run test:scripts`, and record whether `moonbitlang/async` is still resolved, through moonspec or expect
-- [ ] 4.3 Migrate `test-consumer`, `test-doctor` (`@shell.Cmd` to `@process.Cmd`) and `test-pubman`. Verify with `mise run test:doctor`, `mise run test:pubman`, and `mise run test:consumer` with `ZIG_CROSS_SYNC_MOON_HOME` set to a MoonBit 0.10.17 home, so the sync contracts run with Zig 0.17.1
-- [ ] 4.4 Update version strings quoted in `scripts/features/*.feature`, if any. Verify that `git grep -n 'moonbitlang/async' -- scripts apps` matches only the zig-cross header-fix source pattern, its tests and docs
+- [x] 4.1 Migrate the small scripts (`build`, `check`, `clean`, `format`, `hooks-install`, `lint`, `lint-moonbit`, `lint-yaml`, `openspec`, `test-scripts`, `validate-packages`) to core async and `@env.exit`. Verify that `mise run lint`, `mise run validate`, `mise run hooks:install` and `mise run openspec:sync` run, with no diff from the last of them
+- [x] 4.2 Migrate the scripts that use moonspec (`credentials`, `versions`, `test`, `publish`, `release`), including `@http.get` in `release.mbtx`. Bump `moonrockz/moonspec` and `moonrockz/expect` to their latest published versions. Verify with `mise run test:scripts`, and record whether `moonbitlang/async` is still resolved, through moonspec or expect
+- [x] 4.3 Migrate `test-consumer`, `test-doctor` (`@shell.Cmd` to `@process.Cmd`) and `test-pubman`. Verify with `mise run test:doctor`, `mise run test:pubman`, and `mise run test:consumer` with `ZIG_CROSS_SYNC_MOON_HOME` set to a MoonBit 0.10.17 home, so the sync contracts run with Zig 0.17.1
+- [x] 4.4 Update version strings quoted in `scripts/features/*.feature`, if any. Verify that `git grep -n 'moonbitlang/async' -- scripts apps` matches only the zig-cross header-fix source pattern, its tests and docs, and the shared-runtime pin of design Decision 7
 
 ## 5. Integration checks
 

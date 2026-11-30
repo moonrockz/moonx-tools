@@ -1,11 +1,13 @@
 ----
 import {
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/async@0.22.7/fs",
+  "moonbitlang/core/async",
+  // moonspec and expect still depend on moonbitlang/async 0.22.4, whose event loop is not the
+  // one of moonbitlang/core/async. From 0.22.11 the two share one runtime, so require it here.
+  "moonbitlang/async@0.22.11" @standalone_async,
+  "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
-  "moonbitlang/x@0.5.5/sys",
-  "moonrockz/moonspec@0.12.0/async" @moonspec,
-  "moonrockz/expect@0.6.1",
+  "moonrockz/moonspec@0.12.1/async" @moonspec,
+  "moonrockz/expect@0.7.0",
 }
 ----
 
@@ -41,7 +43,7 @@ let version_files : Array[(String, String)] = [
 ///|
 fn fail_with(message : String) -> Unit {
   eprintln("❌ \{message}")
-  @sys.exit(1)
+  @env.exit(1)
 }
 
 ///|
@@ -266,7 +268,7 @@ fn mod_path(dir : String) -> String {
 
 ///|
 async fn read_text(path : String) -> String {
-  @fs.read_file(path).text()
+  @fs.read_text(path)
 }
 
 ///|
@@ -330,7 +332,7 @@ async fn set(version : String) -> Unit {
       set_source_version(path, text, version)
     }
     if updated != text {
-      @fs.write_file(path, updated)
+      @fs.write_text(path, updated)
       println("✏️  \{path}")
     }
   }

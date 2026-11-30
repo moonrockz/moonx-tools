@@ -1,12 +1,14 @@
 ----
 import {
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/async@0.22.7/process",
-  "moonbitlang/async@0.22.7/fs",
-  "moonbitlang/async@0.22.7/stdio",
+  "moonbitlang/core/async",
+  // moonspec and expect still depend on moonbitlang/async 0.22.4, whose event loop is not the
+  // one of moonbitlang/core/async. From 0.22.11 the two share one runtime, so require it here.
+  "moonbitlang/async@0.22.11" @standalone_async,
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
-  "moonbitlang/x@0.5.5/sys",
-  "moonrockz/moonspec@0.12.0/async" @moonspec,
+  "moonrockz/moonspec@0.12.1/async" @moonspec,
 }
 ----
 
@@ -69,7 +71,7 @@ fn supports(config : String, target : String) -> Bool {
 /// Find each package once, including newly added and internal packages.
 async fn packages(dir : String, target : String, out : Array[String]) -> Unit {
   let manifest = "\{dir}/moon.pkg"
-  if @fs.exists(manifest) && supports(@fs.read_file(manifest).text(), target) {
+  if @fs.exists(manifest) && supports(@fs.read_text(manifest), target) {
     out.push(dir)
   }
   let entries = @fs.readdir(dir)
@@ -91,7 +93,7 @@ async fn moon_test(paths : Array[String], target : String) -> Int32 {
   args.append(paths)
   args.push("--target")
   args.push(target)
-  @process.run("moon", args, stdout=@stdio.stdout, stderr=@stdio.stderr)
+  @process.run("moon", args, stdout=Stdout, stderr=Stderr).exit_code
 }
 
 ///|
@@ -102,7 +104,7 @@ async fn main {
   for target in targets {
     println("🧪 Testing for \{target}...")
     let paths = []
-    for module_path in members(@fs.read_file("moon.work").text()) {
+    for module_path in members(@fs.read_text("moon.work")) {
       if needs_posix(@env.get_env_var("OS").unwrap_or(""), module_path, target) {
         println(
           "⏭️  \{module_path} (\{target}) skipped: needs a Linux or macOS host",
@@ -117,12 +119,12 @@ async fn main {
     }
     if paths.is_empty() {
       println("No test packages for \{target}")
-      @sys.exit(1)
+      @env.exit(1)
     }
     let code = moon_test(paths, target)
     if code != 0 {
       println("❌ Tests failed for \{target}")
-      @sys.exit(if code > 0 { code } else { 1 })
+      @env.exit(if code > 0 { code } else { 1 })
     }
   }
   println("✅ All tests passed")

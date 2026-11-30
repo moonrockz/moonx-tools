@@ -1,9 +1,9 @@
 ----
 import {
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/async@0.22.7/process",
-  "moonbitlang/async@0.22.7/stdio",
-  "moonbitlang/x@0.5.5/sys",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
 }
 ----
 
@@ -19,11 +19,11 @@ async fn main {
     println("=== \{task} ===")
     let code = @process.run(
       "mise", ["run", task],
-      stdout=@stdio.stdout, stderr=@stdio.stderr,
-    )
+      stdout=Stdout, stderr=Stderr,
+    ).exit_code
     if code != 0 {
       println("❌ \{task} failed")
-      @sys.exit(if code > 0 { code } else { 1 })
+      @env.exit(if code > 0 { code } else { 1 })
     }
   }
   println("")

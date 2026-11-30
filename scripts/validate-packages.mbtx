@@ -1,8 +1,8 @@
 ----
 import {
-  "moonbitlang/async@0.22.7",
-  "moonbitlang/async@0.22.7/fs",
-  "moonbitlang/x@0.5.5/sys",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
 }
 ----
 
@@ -67,7 +67,7 @@ async fn main {
     errors += 1
   }
   let work = if @fs.exists("moon.work") {
-    @fs.read_file("moon.work").text()
+    @fs.read_text("moon.work")
   } else {
     error("moon.work workspace manifest missing")
     ""
@@ -105,6 +105,6 @@ async fn main {
     println("✅ All package configurations valid")
   } else {
     println("❌ Found \{errors} configuration error(s)")
-    @sys.exit(1)
+    @env.exit(1)
   }
 }
