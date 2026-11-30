@@ -39,8 +39,8 @@
 
 ## 5. Integration checks
 
-- [ ] 5.1 Run `mise run check` (lint, validate, test, build on wasm, wasm-gc, js and native) and `mise run test:native-zig`. Both pass
-- [ ] 5.2 Run `openspec validate --all --strict`. It passes
+- [x] 5.1 Run `mise run check` (lint, validate, test, build on wasm, wasm-gc, js and native) and `mise run test:native-zig`. Both pass
+- [x] 5.2 Run `openspec validate --all --strict`. It passes
 
 ## Workflow follow-up
 
