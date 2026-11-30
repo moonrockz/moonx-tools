@@ -11,4 +11,15 @@ import {
 
 supported_targets = "native+wasm"
 
+// moonbitlang/core/async is experimental in MoonBit 1.0.0-rc1; acknowledge the packages in use.
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+    "moonbitlang/core/async/process",
+    "moonbitlang/core/async/stdio",
+  ],
+)
+
 pkgtype(kind: "executable")
