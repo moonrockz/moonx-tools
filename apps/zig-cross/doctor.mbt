@@ -113,15 +113,41 @@ fn requested_mode() -> String {
 }
 
 ///|
+/// The most stdout that a probe keeps. A probe that writes more fails, and its process is stopped.
+let probe_output_limit : Int32 = 65536
+
+///|
+/// The trimmed stdout of `command`, or `None` when it cannot start, exits nonzero, runs longer than
+/// three seconds or writes more than `probe_output_limit` bytes to stdout.
 async fn probe(command : String, args : Array[String]) -> String? {
   try {
-    let out = @async.with_timeout_opt(3000, () => {
-      @process.run(command, args, stdin=Empty, stdout=Collect, stderr=Discard)
+    let mut stdout : Bytes? = None
+    let finished = @async.with_timeout_opt(3000, () => {
+      @async.with_task_group(group => {
+        let child = @process.spawn(
+          group,
+          command,
+          args,
+          stdin=Empty,
+          stdout=Collect,
+          stderr=Discard,
+        )
+        defer child.stdout.close()
+        let buffer = Buffer()
+        while child.stdout.read() is Some(chunk) {
+          if buffer.length() + chunk.length() > probe_output_limit {
+            child.cancel()
+            return
+          }
+          buffer.write_bytesview(chunk)
+        }
+        if child.wait() == 0 {
+          stdout = Some(buffer.to_bytes())
+        }
+      })
     })
-    guard out is Some(result) && result.exit_code == 0 else { return None }
-    let stdout = result.stdout_binary()
-    guard stdout.length() <= 65536 else { return None }
-    Some(@utf8.decode(stdout).trim().to_owned())
+    guard finished is Some(_) && stdout is Some(bytes) else { return None }
+    Some(@utf8.decode(bytes).trim().to_owned())
   } catch {
     _ => None
   }

@@ -455,3 +455,13 @@ test "the old 0.10.15 pin needs no header fix with Zig 0.17.1" {
     }),
   )
 }
+
+///|
+#cfg(target="native")
+async test "probe returns trimmed stdout and stops at the output limit" {
+  assert_eq(probe("/bin/sh", ["-c", "echo ' 0.17.1 '"]), Some("0.17.1"))
+  assert_eq(probe("/bin/sh", ["-c", "exit 3"]), None)
+  // Endless output: the probe stops the child at the limit instead of collecting it.
+  assert_eq(probe("/bin/sh", ["-c", "yes 0123456789"]), None)
+  assert_eq(probe("/bin/sh", ["-c", "sleep 10"]), None)
+}
