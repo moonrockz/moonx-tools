@@ -1,14 +1,11 @@
 ----
 import {
   "moonbitlang/core/async",
-  // moonspec and expect still depend on moonbitlang/async 0.22.4, whose event loop is not the
-  // one of moonbitlang/core/async. From 0.22.11 the two share one runtime, so require it here.
-  "moonbitlang/async@0.22.11" @standalone_async,
   "moonbitlang/core/async/process",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
-  "moonrockz/moonspec@0.12.1/async" @moonspec,
+  "moonrockz/moonspec@0.13.0/async" @moonspec,
 }
 ----
 
