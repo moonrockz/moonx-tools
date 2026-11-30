@@ -25,10 +25,10 @@
 
 ## 3. Migrate the apps to core async
 
-- [ ] 3.1 Migrate `apps/zig-cross` to `moonbitlang/core/async`, `core/async/process` (`Cmd` instead of `shell`) and `@env.exit`. Drop `moonbitlang/async` and `moonbitlang/x/sys` from its `moon.pkg` and `moonbitlang/async` from its `moon.mod`, and bump `moonbitlang/x` to 0.5.9. Verify with `moon check --deny-warn` and `moon test` for `apps/zig-cross` on wasm and native
-- [ ] 3.2 Migrate `apps/pubman` the same way (fs, process, io, stdio, exit). Verify with `moon check --deny-warn` and `moon test` for `apps/pubman` on wasm and native
-- [ ] 3.3 Replace `link.js.exports` and `link.wasm-gc.exports` in `fixtures/pubman-consumer` with export attributes. Verify that `moon build` of the fixture for js, wasm and wasm-gc has no deprecation warning and that `mise run test:pubman` passes with Node 26, TypeScript 7 and Playwright 1.65
-- [ ] 3.4 Run `mise run format`. Verify that `moon fmt --check` has no changes
+- [x] 3.1 Migrate `apps/zig-cross` to `moonbitlang/core/async`, `core/async/process` (`Cmd` instead of `shell`) and `@env.exit`. Drop `moonbitlang/async` and `moonbitlang/x/sys` from its `moon.pkg` and `moonbitlang/async` from its `moon.mod`, and bump `moonbitlang/x` to 0.5.9. Verify with `moon check --deny-warn` and `moon test` for `apps/zig-cross` on wasm and native
+- [x] 3.2 Migrate `apps/pubman` the same way (fs, process, io, stdio, exit). Verify with `moon check --deny-warn` and `moon test` for `apps/pubman` on wasm and native
+- [x] 3.3 Replace `link.js.exports` and `link.wasm-gc.exports` in `fixtures/pubman-consumer` with export attributes. Verify that `moon build` of the fixture for js, wasm and wasm-gc has no deprecation warning and that `mise run test:pubman` passes with Node 26, TypeScript 7 and Playwright 1.65
+- [x] 3.4 Run `mise run format`. Verify that `moon fmt --check` has no changes
 
 ## 4. Migrate the task scripts to core async
 

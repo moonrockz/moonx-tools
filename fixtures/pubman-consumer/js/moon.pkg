@@ -5,7 +5,7 @@ import {
 supported_targets = "js"
 
 options(
-  link: { "js": { "exports": [ "greet", "add", "quotient" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )
 
 pkgtype(kind: "foreign_library")
