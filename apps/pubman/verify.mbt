@@ -35,7 +35,7 @@ let browser_harness : String =
 async fn bundle_read(path : String) -> (String, Json) {
   let root = @fs.realpath(absolute(path))
   if !@fs.exists(root + "/.pubman-owned") ||
-    @fs.read_file(root + "/.pubman-owned").text() != "pubman bundle v1\n" {
+    @fs.read_text(root + "/.pubman-owned") != "pubman bundle v1\n" {
     invalid("not a pubman bundle")
   }
   let b = read_json(root + "/bundle.json")

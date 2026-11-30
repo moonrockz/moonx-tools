@@ -172,7 +172,7 @@ async fn fake_publication(
 async test "publication preflight refuses before any upload" {
   for mode in ["auth", "content", "tag", "existing-moon", "override"] {
     let root = real_host(false).tmpdir(prefix="pubman-fake-")
-    defer @fs.rmdir(root, recursive=true)
+    defer @fs.remove(root, recursive=true)
     let registry = FakeRegistry::new(mode)
     if mode == "content" || mode == "tag" {
       registry.npm = true
@@ -193,7 +193,7 @@ async test "publication preflight refuses before any upload" {
 ///|
 async test "partial result resumes only unfinished registry and exact tarball" {
   let root = real_host(false).tmpdir(prefix="pubman-fake-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let registry = FakeRegistry::new("npm-fail")
   let p = fake_publication(root, registry)
   let mut failed = false
@@ -241,7 +241,7 @@ async test "partial result resumes only unfinished registry and exact tarball" {
 async test "lost responses reconcile npm and preserve Mooncakes uncertainty" {
   for mode in ["npm-lost", "moon-lost"] {
     let root = real_host(false).tmpdir(prefix="pubman-fake-")
-    defer @fs.rmdir(root, recursive=true)
+    defer @fs.remove(root, recursive=true)
     let registry = FakeRegistry::new(mode)
     let p = fake_publication(root, registry)
     let mut failed = false
@@ -272,7 +272,7 @@ async test "lost responses reconcile npm and preserve Mooncakes uncertainty" {
 ///|
 async test "bounded upload retries reconcile before retry" {
   let root = real_host(false).tmpdir(prefix="pubman-fake-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let registry = FakeRegistry::new("refused")
   let p = fake_publication(root, registry)
   publish_state(p, registry.host()) catch {
@@ -298,7 +298,7 @@ async test "npm OIDC is proven by the installed CLI before package uploads" {
   assert_true(oidc_available({ "GITLAB_CI": "true", "NPM_ID_TOKEN": "token" }))
   for mode in ["oidc-ok", "oidc-denied"] {
     let root = real_host(false).tmpdir(prefix="pubman-oidc-")
-    defer @fs.rmdir(root, recursive=true)
+    defer @fs.remove(root, recursive=true)
     let registry = FakeRegistry::new(mode)
     let p = fake_publication(root, registry)
     let mut authenticated = false

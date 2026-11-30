@@ -263,7 +263,7 @@ async fn load_config(path : String) -> Config {
   let root = @fs.realpath(
     parent(config_path) + "/" + opt_string(raw, "module", "."),
   )
-  let meta = metadata(@fs.read_file(root + "/moon.mod").text())
+  let meta = metadata(@fs.read_text(root + "/moon.mod"))
   let name = string_field(meta, "name")
   let v = string_field(meta, "version")
   if !valid_name(name, false) || !semver(v) {
@@ -400,7 +400,7 @@ async fn load_config(path : String) -> Config {
   if @fs.exists(output) &&
     (
       !@fs.exists(output + "/.pubman-owned") ||
-      @fs.read_file(output + "/.pubman-owned").text() != "pubman bundle v1\n"
+      @fs.read_text(output + "/.pubman-owned") != "pubman bundle v1\n"
     ) {
     invalid("output directory is not owned by pubman")
   }

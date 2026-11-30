@@ -45,7 +45,7 @@ async fn extract_source(host : Host, archive : String, dest : String) -> Unit {
       invalid("source archive contains a symlink")
     }
   }
-  host.mkdir(dest, recursive=true, allow_exist=false)
+  host.mkdir(dest, recursive=true, allow_existing=false)
   ignore(host.checked("unzip", ["-q", archive, "-d", dest], parent(archive)))
 }
 
@@ -114,7 +114,7 @@ async fn check_references(root : String, deps : Json) -> Unit {
       file.has_suffix(".d.ts")) {
       continue
     }
-    let text = @fs.read_file(file).text()
+    let text = @fs.read_text(file)
     // Tokenize quotes only. This handles import/export specifiers and reference
     // directives without treating comments or arbitrary JS as a manifest.
     for quote in ["\"", "'"] {
@@ -191,7 +191,7 @@ async fn capture_inputs(host : Host, c : Config, dest : String) -> Unit {
 async fn pack(c : Config, host : Host) -> Json {
   // Build outside every workspace ancestor. Staging output is on the same
   // filesystem as the destination to permit a final rename.
-  host.mkdir(parent(c.output), recursive=true, allow_exist=true)
+  host.mkdir(parent(c.output), recursive=true, allow_existing=true)
   let lock = host.create(c.output + ".pack-lock", allow_existing=false)
   defer lock.close()
   defer @async.protect_from_cancel(() => host.remove(c.output + ".pack-lock"))
@@ -212,7 +212,7 @@ async fn pack(c : Config, host : Host) -> Json {
   let work = host.tmpdir(prefix="pubman-build-")
   defer @async.protect_from_cancel(() => host.rmdir(work, recursive=true))
   let stage = c.output + ".staging-" + basename(work)
-  host.mkdir(stage, allow_exist=false)
+  host.mkdir(stage, allow_existing=false)
   let mut committed = false
   defer @async.protect_from_cancel(() => {
     if !committed {
@@ -250,7 +250,7 @@ async fn pack(c : Config, host : Host) -> Json {
     if @fs.exists(snapshot + "/moon.work") {
       invalid("source archive must not contain moon.work")
     }
-    ignore(metadata(@fs.read_file(snapshot + "/moon.mod").text()))
+    ignore(metadata(@fs.read_text(snapshot + "/moon.mod")))
     // Dependencies resolve in the standalone snapshot, never the original workspace.
     ignore(host.checked("moon", ["check"], snapshot))
     dependencies[e.target] = Json::string(
@@ -384,7 +384,7 @@ async fn pack(c : Config, host : Host) -> Json {
   let integrity = "sha512-" +
     @base64.encode(
       Bytes::from_array(
-        @crypto.sha512(@fs.read_file(payload + "/package.tgz").binary())[:],
+        @crypto.sha512(@fs.read_binary(payload + "/package.tgz"))[:],
       )[:],
     )
   let bundle : Json = {
@@ -405,8 +405,7 @@ async fn pack(c : Config, host : Host) -> Json {
       "OUTPUT_CHANGED", "output changed while packaging; refusing replacement",
     )
   }
-  if prior &&
-    @fs.read_file(c.output + "/.pubman-owned").text() != "pubman bundle v1\n" {
+  if prior && @fs.read_text(c.output + "/.pubman-owned") != "pubman bundle v1\n" {
     failed("OUTPUT_CHANGED", "output ownership changed while packaging")
   }
   if prior {

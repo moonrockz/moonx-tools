@@ -53,7 +53,7 @@ fn replace_field(json : Json, key : String, value : Json) -> Json {
 async test "release versions reject npm-normalized build metadata" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-version-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let path = config_fixture(root)
   for version in ["1.2.3+build.1", "1.2.3-beta.1+build.1"] {
     host.write_file(
@@ -78,7 +78,7 @@ async test "release versions reject npm-normalized build metadata" {
 async test "preview process/filesystem adapters reject effects and leave bytes unchanged" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-config-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let path = config_fixture(root)
   let c = load_config(path)
   let before = inventory(root)
@@ -135,7 +135,7 @@ async test "preview process/filesystem adapters reject effects and leave bytes u
 async test "configuration conflicts and unsafe outputs fail without executing" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-config-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let path = config_fixture(root)
   let original = read_json(path)
   let entries = field(original, "entries")
@@ -190,10 +190,7 @@ async test "configuration conflicts and unsafe outputs fail without executing" {
     _ => rejected = true
   }
   assert_true(rejected)
-  assert_eq(
-    @fs.read_file(root + "/_build/release/unrelated").text(),
-    "preserve",
-  )
+  assert_eq(@fs.read_text(root + "/_build/release/unrelated"), "preserve")
   host.rmdir(root + "/_build", recursive=true)
   @fs.symlink(target="/etc/passwd", root + "/escape")
   rejected = false
@@ -207,7 +204,7 @@ async test "configuration conflicts and unsafe outputs fail without executing" {
 async test "declaration dependency closure diagnoses missing and escaping references" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-dts-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   for spec in ["./moonbit.d.ts", "../escape.d.ts", "undeclared-library"] {
     host.write_file(
       root + "/index.d.ts",
@@ -231,7 +228,7 @@ async test "declaration dependency closure diagnoses missing and escaping refere
 async test "verify and publish previews cannot write locks receipts or invoke tools" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-preview-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   host.mkdir(root + "/payload")
   host.write_file(root + "/.pubman-owned", "pubman bundle v1\n")
   write_json(host, root + "/payload/config.json", {
@@ -292,7 +289,7 @@ async test "check failures retain the completed check results" {
 async test "concurrent publication and replacement cannot acquire the bundle" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-lock-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let path = config_fixture(root)
   host.mkdir(root + "/_build/release", recursive=true)
   host.write_file(root + "/_build/release/.pubman-owned", "pubman bundle v1\n")
@@ -330,7 +327,7 @@ async test "concurrent publication and replacement cannot acquire the bundle" {
 async test "a failed fresh build preserves the previous bundle and cannot pack stale output" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-build-failure-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let path = config_fixture(root)
   // Minimal source packages allow source checking/capture; the backend build is injected to fail.
   host.write_file(
@@ -373,7 +370,7 @@ async test "a failed fresh build preserves the previous bundle and cannot pack s
 async test "verification evidence binds receipt bytes and tool identities without rebuilding" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-evidence-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   write_json(host, root + "/bundle.json", { "schemaVersion": 1 })
   let b : Json = { "files": { "check.mts": "captured-digest" } }
   let calls : Array[String] = []
@@ -455,9 +452,9 @@ async test "unsafe source ZIP entries fail before extraction or filesystem write
 async test "private modules and ambiguous module defaults fail local validation" {
   let host = real_host(false)
   let root = host.tmpdir(prefix="pubman-metadata-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let path = config_fixture(root)
-  let manifest = @fs.read_file(root + "/moon.mod").text()
+  let manifest = @fs.read_text(root + "/moon.mod")
   host.write_file(root + "/moon.mod", manifest + "private = true\n")
   let mut rejected = false
   ignore(load_config(path)) catch {

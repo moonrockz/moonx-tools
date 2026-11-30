@@ -115,15 +115,13 @@ fn requested_mode() -> String {
 ///|
 async fn probe(command : String, args : Array[String]) -> String? {
   try {
-    let out = @shell.Cmd(command, args).output(
-      timeout_ms=3000,
-      max_output_bytes=65536,
-    )
-    if out.exit_code() == 0 {
-      Some(out.stdout().trim().to_owned())
-    } else {
-      None
-    }
+    let out = @async.with_timeout_opt(3000, () => {
+      @process.run(command, args, stdin=Empty, stdout=Collect, stderr=Discard)
+    })
+    guard out is Some(result) && result.exit_code == 0 else { return None }
+    let stdout = result.stdout_binary()
+    guard stdout.length() <= 65536 else { return None }
+    Some(@utf8.decode(stdout).trim().to_owned())
   } catch {
     _ => None
   }
@@ -168,7 +166,7 @@ async fn runtime_fingerprint(root : String) -> String? {
     let mut manifest = ""
     for name in names {
       if name.has_suffix(".c") {
-        let data = @fs.read_file(dir + "/" + name).binary()
+        let data = @fs.read_binary(dir + "/" + name)
         manifest += name +
           ":" +
           @crypto.bytes_to_hex_string(@crypto.sha256(data)) +
@@ -539,11 +537,11 @@ fn report_text(report : Report) -> String {
 ///|
 async fn emit_notices(report : Report) -> Unit {
   for f in report.findings {
-    @stdio.stderr.write(
+    @stdio.stderr.text.write(
       "zig-cross [\{f.code}] \{f.targets.join(", ")}: \{f.message}\n",
     )
     for next in f.next_steps {
-      @stdio.stderr.write("  Next: \{next.command}\n")
+      @stdio.stderr.text.write("  Next: \{next.command}\n")
     }
   }
 }
