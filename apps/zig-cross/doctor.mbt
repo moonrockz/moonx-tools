@@ -52,16 +52,59 @@ let assessed_compiler = "0.10.17+d971670cd"
 let stock_runtime_fingerprint = "067e9fd5378d52fea64a265b4a4f5b2e79a8f47c91e5fb987a20a0ce8530a6c7"
 
 ///|
-/// Stock toolchains with an assessment of the full runtime: compiler, Moon and runtime SHA-256.
+/// The Zig versions that zig-cross supports. The last one is the latest Zig release.
+let supported_zig : Array[String] = ["0.17.0", "0.17.1"]
+
+///|
+/// The supported Zig versions as text, for messages.
+fn supported_zig_text() -> String {
+  supported_zig.join(" or ")
+}
+
+///|
+/// A stock toolchain whose full runtime was cross-built with each of `zig` and checked for the
+/// MoonBit header defects. `name_max_defect` is true when the runtime `dir.c` uses `NAME_MAX`
+/// without `limits.h`; every assessed full runtime includes `sys/vnode.h` on macOS.
+priv struct Assessment {
+  compiler : String
+  moon : String
+  fingerprint : String
+  zig : Array[String]
+  name_max_defect : Bool
+}
+
+///|
+/// Stock toolchains with an assessment of the full runtime.
 /// Only the first one is also assessed for the sync runtime (`sync_eligible`).
-let assessed_toolchains : Array[(String, String, String)] = [
-  (assessed_compiler, "0.1.20261023", stock_runtime_fingerprint),
-  (
-    "0.10.18+6c83a7f62", "0.1.20261028", "2f3e28288883bc669aacf961b6e0a04eede59f5ca09d7c838cf70e3651fc5e7f",
-  ),
-  (
-    "0.10.20+65efd5b93", "0.1.20261104", "9460b04586700bdff229393bca37473f18db42fb0cfc4711394e7ea410899ab0",
-  ),
+let assessed_toolchains : Array[Assessment] = [
+  {
+    compiler: assessed_compiler,
+    moon: "0.1.20261023",
+    fingerprint: stock_runtime_fingerprint,
+    zig: supported_zig,
+    name_max_defect: true,
+  },
+  {
+    compiler: "0.10.18+6c83a7f62",
+    moon: "0.1.20261028",
+    fingerprint: "2f3e28288883bc669aacf961b6e0a04eede59f5ca09d7c838cf70e3651fc5e7f",
+    zig: supported_zig,
+    name_max_defect: true,
+  },
+  {
+    compiler: "0.10.20+65efd5b93",
+    moon: "0.1.20261104",
+    fingerprint: "9460b04586700bdff229393bca37473f18db42fb0cfc4711394e7ea410899ab0",
+    zig: supported_zig,
+    name_max_defect: true,
+  },
+  {
+    compiler: "1.0.0-rc1+3c0520448",
+    moon: "0.1.20261126",
+    fingerprint: "e770e94f1be50932016ce5071f2a4af7c2e36693c9545ee54c32ac341fb679e3",
+    zig: ["0.17.1"],
+    name_max_defect: false,
+  },
 ]
 
 ///|
@@ -180,12 +223,12 @@ async fn detect_environment() -> Environment {
 
 ///|
 fn assessed_toolchain(env : Environment, index : Int32) -> Bool {
-  let (compiler, moon, fingerprint) = assessed_toolchains[index]
+  let assessment = assessed_toolchains[index]
   env.toolchain_overrides.is_empty() &&
-  env.compiler == Some(compiler) &&
-  env.moon == Some(moon) &&
-  env.zig == Some("0.17.0") &&
-  env.runtime_fingerprint == Some(fingerprint) &&
+  env.compiler == Some(assessment.compiler) &&
+  env.moon == Some(assessment.moon) &&
+  (env.zig is Some(zig) && assessment.zig.contains(zig)) &&
+  env.runtime_fingerprint == Some(assessment.fingerprint) &&
   (env.host_os == Some("Linux") || env.host_os == Some("Darwin"))
 }
 
@@ -195,14 +238,14 @@ fn sync_eligible(env : Environment) -> Bool {
 }
 
 ///|
-/// The stock full runtime matches an assessment, so doctor knows its header defects.
-fn full_runtime_assessed(env : Environment) -> Bool {
+/// The assessment that the stock full runtime matches, so doctor knows its header defects.
+fn full_runtime_assessment(env : Environment) -> Assessment? {
   for index in 0..<assessed_toolchains.length() {
     if assessed_toolchain(env, index) {
-      return true
+      return Some(assessed_toolchains[index])
     }
   }
-  false
+  None
 }
 
 ///|
@@ -211,7 +254,7 @@ fn old_toolchain(env : Environment) -> Bool {
   env.toolchain_overrides.is_empty() &&
   env.compiler == Some("0.10.15+943464bfa") &&
   env.moon == Some("0.1.20261012") &&
-  env.zig == Some("0.17.0") &&
+  (env.zig is Some(zig) && supported_zig.contains(zig)) &&
   env.runtime_fingerprint ==
   Some("0c0a95f4fa7e59715b57ec30962c34f642a5caff0b28535c5933278c691fd23c")
 }
@@ -278,7 +321,7 @@ fn report(
             [],
             [
               instruction(
-                "Install the complete MoonBit toolchain and Zig 0.17.0; correct PATH, then rerun doctor.",
+                "Install the complete MoonBit toolchain and Zig \{supported_zig.last().unwrap()}; correct PATH, then rerun doctor.",
               ),
             ],
           ),
@@ -312,8 +355,8 @@ fn report(
       )
     }
     let eligible = sync_eligible(env)
-    let assessed = full_runtime_assessed(env)
-    if !assessed && !old_toolchain(env) {
+    let assessment = full_runtime_assessment(env)
+    if assessment is None && !old_toolchain(env) {
       let fixed = targets.filter(t => !header_flags(t, env, "").is_empty())
       let message = if fixed.is_empty() {
         "This version, host, or runtime fingerprint has not been assessed. Compatibility is unverified."
@@ -360,7 +403,7 @@ fn report(
             "ZC_SYNC_UNAVAILABLE",
             "error",
             names,
-            "Sync runtime refused: requires stock MoonBit \{assessed_compiler}, Moon 0.1.20261023, Zig 0.17.0 and a supported host.",
+            "Sync runtime refused: requires stock MoonBit \{assessed_compiler}, Moon 0.1.20261023, Zig \{supported_zig_text()} and a supported host.",
             "explicit sync selection failed eligibility",
             [],
             [
@@ -371,7 +414,7 @@ fn report(
           ),
         )
       }
-    } else if assessed {
+    } else if assessment is Some(assessment) {
       for target in targets {
         let os = if target == Host {
           env.host_os.unwrap_or("")
@@ -380,7 +423,13 @@ fn report(
         }
         let (code, message) = if os.has_prefix("linux") || os == "Linux" {
           (
-            "ZC_LINUX_NAME_MAX", "The full runtime dir.c and the moonbitlang/async C stubs use NAME_MAX but do not include limits.h, so they do not compile with Zig's musl headers. The wrapper adds -DNAME_MAX=255 (the Linux value) to MoonBit runtime and moonbitlang/async C sources only. It does not force an include of limits.h, because that comes before the feature-test macros of the source (_GNU_SOURCE in moonbitlang/async fs.c) and removes glibc declarations such as O_PATH.",
+            "ZC_LINUX_NAME_MAX",
+            (if assessment.name_max_defect {
+              "The full runtime dir.c and the moonbitlang/async C stubs use NAME_MAX but do not include limits.h, so they do not compile with Zig's musl headers."
+            } else {
+              "The MoonBit runtime includes limits.h. The moonbitlang/async C stubs use NAME_MAX but do not include limits.h, so they do not compile with Zig's musl headers."
+            }) +
+            " The wrapper adds -DNAME_MAX=255 (the Linux value, identical to the limits.h definition) to MoonBit runtime and moonbitlang/async C sources only. It does not force an include of limits.h, because that comes before the feature-test macros of the source (_GNU_SOURCE in moonbitlang/async fs.c) and removes glibc declarations such as O_PATH.",
           )
         } else if os.has_prefix("darwin") || os == "Darwin" {
           (
@@ -411,7 +460,7 @@ fn report(
             } else {
               message
             },
-            "fingerprinted stock \{env.compiler.unwrap_or("")} full runtime with Zig 0.17.0; assessed compilation, not reproduced by doctor",
+            "fingerprinted stock \{env.compiler.unwrap_or("")} full runtime with Zig \{env.zig.unwrap_or("")}; assessed compilation, not reproduced by doctor",
             [
               "https://github.com/moonbitlang/moon/blob/3778465a252d2838357dddf25dc0ebf3ff3ba40f/crates/moonutil/src/toolchain.rs#L62",
               ..runtime_header_evidence,

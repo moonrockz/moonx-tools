@@ -9,7 +9,7 @@ Existing build/exec commands, target names and output paths are preserved.
 
 ## Requirements
 
-- Zig 0.17.0 on `PATH`: `mise use zig@0.17.0`.
+- Zig 0.17.1, the latest Zig release, on `PATH`: `mise use zig@0.17.1`. Zig 0.17.0 still works with the 0.10.x toolchains below.
 - The `moon` command.
 - Linux or macOS as the build machine. The tool stops on Windows.
 
@@ -95,15 +95,24 @@ ZIG_CROSS_RUNTIME=sync moonx moonrockz/zig-cross@<version> build darwin-arm64 --
 
 ## MoonBit 0.10.17 and later compatibility
 
-Assessed stock versions are MoonBit `0.10.17+d971670cd` with Moon `0.1.20261023`, MoonBit `0.10.18+6c83a7f62` with Moon `0.1.20261028`, and MoonBit `0.10.20+65efd5b93` with Moon `0.1.20261104`, each with Zig `0.17.0`, on Linux and macOS hosts. The previous `0.10.15+943464bfa` runtime also has an exact assessment. Runtime C contents are checked by SHA-256, using a manifest of `name:sha256` lines sorted in MoonBit String order, length then code units. Unknown versions or customized runtimes produce `ZC_TOOLCHAIN_UNVERIFIED`; they do not inherit a whitelist or an assertion of failure.
+Assessed stock versions, on Linux and macOS hosts:
+
+| MoonBit | Moon | Zig |
+| --- | --- | --- |
+| `1.0.0-rc1+3c0520448` | `0.1.20261126` | `0.17.1` |
+| `0.10.20+65efd5b93` | `0.1.20261104` | `0.17.0`, `0.17.1` |
+| `0.10.18+6c83a7f62` | `0.1.20261028` | `0.17.0`, `0.17.1` |
+| `0.10.17+d971670cd` | `0.1.20261023` | `0.17.0`, `0.17.1` |
+
+The previous `0.10.15+943464bfa` runtime also has an exact assessment with Zig `0.17.0` and `0.17.1`. An assessed toolchain with another Zig version is unverified. Runtime C contents are checked by SHA-256, using a manifest of `name:sha256` lines sorted in MoonBit String order, length then code units. Unknown versions or customized runtimes produce `ZC_TOOLCHAIN_UNVERIFIED`; they do not inherit a whitelist or an assertion of failure.
 
 The new Moon tool [detects cross-target compilers and avoids host-only objects](https://github.com/moonbitlang/moon/pull/2321), but also compiles every shipped runtime C file. The wrappers retain the older object filtering for 0.10.15 compatibility and `_CRT_RAND_S` for MinGW. Full runtime remains the default.
 
 ### Header fix for the MoonBit runtime
 
-The runtime files [`dir.c`](https://github.com/moonbitlang/moonbit-native-runtime/blob/88e2a69ffff2f3faae07d2a94a9f7e54808cc2d1/dir.c) and [`fs.c`](https://github.com/moonbitlang/moonbit-native-runtime/blob/88e2a69ffff2f3faae07d2a94a9f7e54808cc2d1/fs.c), and the moonbitlang/async C stubs [`src/fs/dir.c`](https://github.com/moonbitlang/async/blob/v0.22.5/src/fs/dir.c) and [`src/internal/event_loop/fs.c`](https://github.com/moonbitlang/async/blob/v0.22.5/src/internal/event_loop/fs.c), do not compile with Zig's libc headers. The `cc` wrapper fixes this for the full runtime, without changes to the MoonBit files:
+In MoonBit 1.0.0-rc1, the `moonbitlang/core/async` native code is part of the runtime in `<toolchain>/lib/runtime`, so the runtime pattern below covers it. The runtime files [`dir.c`](https://github.com/moonbitlang/moonbit-native-runtime/blob/88e2a69ffff2f3faae07d2a94a9f7e54808cc2d1/dir.c) and [`fs.c`](https://github.com/moonbitlang/moonbit-native-runtime/blob/88e2a69ffff2f3faae07d2a94a9f7e54808cc2d1/fs.c), and the moonbitlang/async C stubs [`src/fs/dir.c`](https://github.com/moonbitlang/async/blob/v0.22.5/src/fs/dir.c) and [`src/internal/event_loop/fs.c`](https://github.com/moonbitlang/async/blob/v0.22.5/src/internal/event_loop/fs.c), do not compile with Zig's libc headers. The `cc` wrapper fixes this for the full runtime, without changes to the MoonBit files:
 
-- Linux targets, including `host` on Linux, receive `-DNAME_MAX=255` (the Linux value), because `dir.c` uses `NAME_MAX` and does not include `limits.h`. The wrapper does not force an include of `limits.h`: that would come before the `#define _GNU_SOURCE` of moonbitlang/async 0.22.7 `fs.c`, and glibc would then not declare `O_PATH`. `ZC_LINUX_NAME_MAX` reports the active fix.
+- Linux targets, including `host` on Linux, receive `-DNAME_MAX=255` (the Linux value), because `dir.c` uses `NAME_MAX` and does not include `limits.h` (0.10.17 to 0.10.20) and the moonbitlang/async stubs do the same. The 1.0.0-rc1 runtime includes `limits.h`; the flag is identical to its definition, so the wrapper keeps it for the moonbitlang/async stubs. The wrapper does not force an include of `limits.h`: that would come before the `#define _GNU_SOURCE` of moonbitlang/async 0.22.7 `fs.c`, and glibc would then not declare `O_PATH`. `ZC_LINUX_NAME_MAX` reports the active fix.
 - Darwin targets, including `host` on macOS, receive `-idirafter <target-dir>/zig/<target>/include`. zig-cross writes a minimal `sys/vnode.h` there: `enum vtype` with the values of the macOS SDK (`VNON` = 0 to `VCPLX` = 10), which is all these files use from that header. Zig's macOS headers do not have `sys/vnode.h`. A real `sys/vnode.h` comes first on the include path. No macOS SDK is necessary, so Linux hosts can build darwin targets. `ZC_DARWIN_VNODE_HEADER` reports the active fix.
 - Windows full-runtime sources contain explicit MSVC-only checks and further MinGW incompatibilities. `ZC_WINDOWS_MSVC_RUNTIME` reports the blocker. Do not fake `_MSC_VER` or suppress compiler errors.
 
@@ -117,7 +126,7 @@ Set `ZIG_CROSS_RUNTIME=sync` for consumers whose required runtime symbols fit th
 
 `runtime.c`, `env.c`, `sync_io.c`, `utf.c`, `backtrace.c`, `c_buffer.c`.
 
-The selection requires the exact 0.10.17 compiler/build-tool/Zig versions and stock runtime fingerprint; 0.10.18 and 0.10.20 have no sync assessment. An unknown/custom runtime is refused before child execution. `ZIG_CROSS_RUNTIME=full`, or an unset variable, uses full runtime. Other values fail with `ZC_RUNTIME_MODE_INVALID`.
+The selection requires the exact 0.10.17 compiler and build-tool versions, Zig 0.17.0 or 0.17.1, and the stock runtime fingerprint; 0.10.18, 0.10.20 and 1.0.0-rc1 have no sync assessment. An unknown/custom runtime is refused before child execution. `ZIG_CROSS_RUNTIME=full`, or an unset variable, uses full runtime. Other values fail with `ZC_RUNTIME_MODE_INVALID`.
 
 zig-cross copies these six files from the detected current installation into a temporary toolchain view, symlinks the matching compiler/core/headers and other libraries, and sets `MOON_TOOLCHAIN_ROOT` for the child. It cleans up the view after the child exits. It does not edit the global installation, change `MOON_HOME`, use old runtime sources or supply substitute stubs. Run build processes synchronously inside `exec`; background children cannot retain the temporary view after exec exits.
 

@@ -8,9 +8,9 @@
 
 ## 2. zig-cross assessment
 
-- [ ] 2.1 With MoonBit 1.0.0-rc1 and Zig 0.17.1, compile every `<toolchain>/lib/runtime/*.c` for x86_64/aarch64 linux-musl and linux-gnu without `-DNAME_MAX=255`, and for aarch64/x86_64 macos with and without the vnode shim. Record which ones fail. Verify that the result matches the design: no `NAME_MAX` defect, `sys/vnode.h` still needed
-- [ ] 2.2 With Zig 0.17.1, cross-build `fixtures/consumer` with the full runtime for linux-x64, linux-arm64, darwin-arm64 and darwin-x64 using MoonBit 0.10.17, 0.10.18 and 0.10.20 homes, and check that the 0.10.15 runtime still needs no fix. Verify that every build succeeds with the existing header fix
-- [ ] 2.3 Change the doctor assessment records to hold the accepted Zig versions and the runtime `NAME_MAX` defect:
+- [x] 2.1 With MoonBit 1.0.0-rc1 and Zig 0.17.1, compile every `<toolchain>/lib/runtime/*.c` for x86_64/aarch64 linux-musl and linux-gnu without `-DNAME_MAX=255`, and for aarch64/x86_64 macos with and without the vnode shim. Record which ones fail. Verify that the result matches the design: no `NAME_MAX` defect, `sys/vnode.h` still needed
+- [x] 2.2 With Zig 0.17.1, cross-build `fixtures/consumer` with the full runtime for linux-x64, linux-arm64, darwin-arm64 and darwin-x64 using MoonBit 0.10.17, 0.10.18 and 0.10.20 homes, and check that the 0.10.15 runtime still needs no fix. Verify that every build succeeds with the existing header fix
+- [x] 2.3 Change the doctor assessment records to hold the accepted Zig versions and the runtime `NAME_MAX` defect:
   - Add 1.0.0-rc1 with Moon 0.1.20261126, the fingerprint that doctor computes, Zig 0.17.1 and no `NAME_MAX` defect.
   - Add Zig 0.17.1 to 0.10.17, 0.10.18, 0.10.20 and the 0.10.15 no-fix check.
   - Make the `ZC_LINUX_NAME_MAX` text, the sync refusal message, the missing-tool step and the `cli.mbt` help name the supported Zig versions.
@@ -21,7 +21,7 @@
     - sync with 0.10.17 and Zig 0.17.1.
 
   Verify with `moon test apps/zig-cross --target wasm`
-- [ ] 2.4 Update `apps/zig-cross/README.md` (assessed versions, Zig 0.17.1 as the required Zig, core async sources in `lib/runtime`). Verify that `mise run test:doctor` passes with the pinned toolchain
+- [x] 2.4 Update `apps/zig-cross/README.md` (assessed versions, Zig 0.17.1 as the required Zig, core async sources in `lib/runtime`). Verify that `mise run test:doctor` passes with the pinned toolchain
 
 ## 3. Migrate the apps to core async
 
