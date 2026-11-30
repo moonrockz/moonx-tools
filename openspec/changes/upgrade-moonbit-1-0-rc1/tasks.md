@@ -2,9 +2,9 @@
 
 ## 1. Toolchain and tool pins
 
-- [ ] 1.1 Pin MoonBit `1.0.0-rc1+3c0520448` in the version field and every platform URL in `.config/mise/config.toml`. Pin Node 26.13.1, TypeScript 7.0.2, Playwright 1.65.1, OpenSpec 2.2.0, jq 1.8.2, lefthook 2.2.4 and Zig 0.17.1. Keep the uncommitted `MOON_HOME` fallback template. Verify that `mise install` succeeds and `mise exec -- moon version --all` reports moonc `v1.0.0-rc1+3c0520448` and moon `0.1.20261126`
-- [ ] 1.2 Run `mise run openspec:sync` with OpenSpec 2.2.0. Verify that `.agents/skills/` holds the skills, `.claude/skills/` and `.grok/skills/` link to them, and the removed `.github/skills/` and `.cursor/skills/` files are deleted in git
-- [ ] 1.3 Update the toolchain line, the task-script import rules (core async imports, `@env.exit`) and the skill locations in `AGENTS.md`, and the pinned toolchain line in `README.md`. Verify that `git grep 0.10.20+65efd5b93` matches only the history and zig-cross assessment entries
+- [x] 1.1 Pin MoonBit `1.0.0-rc1+3c0520448` in the version field and every platform URL in `.config/mise/config.toml`. Pin Node 26.13.1, TypeScript 7.0.2, Playwright 1.65.1, OpenSpec 2.2.0, jq 1.8.2, lefthook 2.2.4 and Zig 0.17.1. Keep the uncommitted `MOON_HOME` fallback template. Verify that `mise install` succeeds and `mise exec -- moon version --all` reports moonc `v1.0.0-rc1+3c0520448` and moon `0.1.20261126`
+- [x] 1.2 Run `mise run openspec:sync` with OpenSpec 2.2.0. Verify that `.agents/skills/` holds the skills, `.claude/skills/` and `.grok/skills/` link to them, and the removed `.github/skills/` and `.cursor/skills/` files are deleted in git
+- [x] 1.3 Update the toolchain line, the task-script import rules (core async imports, `@env.exit`) and the skill locations in `AGENTS.md`, and the pinned toolchain line in `README.md`. Verify that `git grep 0.10.20+65efd5b93` matches only the history and zig-cross assessment entries
 
 ## 2. zig-cross assessment
 

@@ -7,22 +7,22 @@
 
 [tools]
 # Node.js runs the js target in `moon test --target js` and `moon run --target js`.
-node = "24.14.1"
-"npm:typescript" = "5.9.3"
-"npm:playwright" = "1.64.1"
+node = "26.13.1"
+"npm:typescript" = "7.0.2"
+"npm:playwright" = "1.65.1"
 
 # Spec-driven change planning and agent workflow skills
-"npm:@fission-ai/openspec" = "1.14.3"
+"npm:@fission-ai/openspec" = "2.2.0"
 
 # YAML linting, pinned so lint results do not change between machines
 yamllint = "1.38.0"
-jq = "1.8.1"
+jq = "1.8.2"
 
 # Git hooks manager; the hooks are in lefthook.yml
-lefthook = "2.1.1"
+lefthook = "2.2.4"
 
 # C cross compiler for apps/zig-cross (native binaries for Linux, macOS and Windows from one machine)
-zig = "0.17.0"
+zig = "0.17.1"
 
 # Changelog generator for the release notes
 "aqua:orhun/git-cliff" = "2.14.2"
@@ -35,23 +35,34 @@ zig = "0.17.0"
 # The binary archive omits core and moonx. The hook completes the same install locally and in CI.
 
 [tools."http:moonbit"]
-version = "0.10.20+65efd5b93"
+version = "1.0.0-rc1+3c0520448"
 bin_path = "bin"
 postinstall = "{% if os() == 'windows' %}powershell -NoProfile -ExecutionPolicy Bypass -File \"{{ config_root }}/scripts/bootstrap/complete-moonbit.ps1\"{% else %}sh \"{{ config_root }}/scripts/bootstrap/complete-moonbit.sh\"{% endif %}"
 
 [tools."http:moonbit".platforms]
-linux-x64 = { url = "https://cli.moonbitlang.com/binaries/0.10.20%2B65efd5b93/moonbit-linux-x86_64.tar.gz" }
-macos-arm64 = { url = "https://cli.moonbitlang.com/binaries/0.10.20%2B65efd5b93/moonbit-darwin-aarch64.tar.gz" }
-windows-x64 = { url = "https://cli.moonbitlang.com/binaries/0.10.20%2B65efd5b93/moonbit-windows-x86_64.zip", format = "zip" }
+linux-x64 = { url = "https://cli.moonbitlang.com/binaries/1.0.0-rc1%2B3c0520448/moonbit-linux-x86_64.tar.gz" }
+macos-arm64 = { url = "https://cli.moonbitlang.com/binaries/1.0.0-rc1%2B3c0520448/moonbit-darwin-aarch64.tar.gz" }
+windows-x64 = { url = "https://cli.moonbitlang.com/binaries/1.0.0-rc1%2B3c0520448/moonbit-windows-x86_64.zip", format = "zip" }
 # MoonBit publishes x64 Windows binaries only; Windows arm64 runs them under x64 emulation.
-windows-arm64 = { url = "https://cli.moonbitlang.com/binaries/0.10.20%2B65efd5b93/moonbit-windows-x86_64.zip", format = "zip" }
+windows-arm64 = { url = "https://cli.moonbitlang.com/binaries/1.0.0-rc1%2B3c0520448/moonbit-windows-x86_64.zip", format = "zip" }
 
 [env]
 _.path = ["./node_modules/.bin"]
+
 # Mise omits uninstalled tools from the template context. Keep shell activation working before install.
 [env.MOON_HOME]
 tools = true
 value = '''
+{%- if 'http:moonbit' in tools -%}
+  {{ tools['http:moonbit'].path }}
+{%- elif 'MOON_HOME' in env -%}
+  {{ env.MOON_HOME }}
+{%- elif os() == 'windows' -%}
+  {{ env.USERPROFILE }}/.moon
+{%- else -%}
+  {{ env.HOME }}/.moon
+{%- endif -%}
+'''
 
 # Every task is a MoonBit script: `moonx scripts/<name>.mbtx`. Pass arguments after `--`.
 

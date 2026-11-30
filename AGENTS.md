@@ -6,7 +6,7 @@ MoonBit monorepo for command-line tools runnable with `moonx`. Currently holds
 ## Toolchain
 
 - `mise` installs and pins every tool (`.config/mise/config.toml`). Run `mise trust` and then `mise install` once.
-- MoonBit `0.10.20+65efd5b93`, Zig `0.17.0`. Change the MoonBit version in the version field and in each URL together.
+- MoonBit `1.0.0-rc1+3c0520448` (Moon `0.1.20261126`), Zig `0.17.1`. Change the MoonBit version in the version field and in each URL together.
 - `windows-arm64` uses MoonBit's x64 archive under emulation. The mise post-install hook completes core, `moonx` and the registry on every supported host; mise sets `MOON_HOME` to that install.
 - General repository tasks support Windows. Tests print skips for pubman on every backend and zig-cross on native; zig-cross itself still needs Linux or macOS.
 - `moon.work` lists workspace members (`apps/*`, `fixtures/*`). `moon build`, `moon test`, `moon check`, `moon fmt` at the root act on all of them.
@@ -15,7 +15,7 @@ MoonBit monorepo for command-line tools runnable with `moonx`. Currently holds
 
 - OpenSpec is pinned through mise. Project context and artifact rules are in `openspec/config.yaml`.
 - Keep current specifications in `openspec/specs/`, active changes in `openspec/changes/`, and completed changes in `openspec/changes/archive/`.
-- Workflow skills are generated in `.agents/skills/` for Codex and Muse, `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, and `.grok/skills/`.
+- Workflow skills are generated in `.agents/skills/`, which Codex, Muse, GitHub Copilot and Cursor read. `.claude/skills/` and `.grok/skills/` hold symlinks to it.
 - Plan with `openspec-propose`, implement with `openspec-apply-change`, and finish with `openspec-archive-change`. Invoke skills with `$` in Codex and `/` in Claude, Copilot, Muse, Cursor, and Grok.
 - After changing specs or proposals, run `openspec validate --all --strict`.
 - Regenerate skills with `mise run openspec:sync` after upgrading the pinned CLI. This fixes the workflow set to `core` and delivery to `skills` using an isolated config under `_build/`, preserving global preferences.
@@ -29,7 +29,7 @@ the core library before MoonBit scripts can compile and run through mise's post-
 
 - Put the script in `scripts/` and run it with `moonx scripts/<name>.mbtx`.
 - Declare its mise task in `.config/mise/config.toml`: `run = "moonx scripts/<name>.mbtx"`.
-- Pin each import: `"moonbitlang/async@0.22.7/process"`. Use `moonbitlang/async` for processes/files/stdio, `moonbitlang/core/env` for args/env, `moonbitlang/x/sys` for exit.
+- Use the standard library for I/O: `moonbitlang/core/async/process`, `moonbitlang/core/async/fs` and `moonbitlang/core/async/stdio` for processes/files/stdio, and `moonbitlang/core/env` for args, env and `exit`. Core imports take no version. Pin each mooncakes import: `"moonbitlang/x@0.5.9/crypto"`. Do not add the standalone `moonbitlang/async` package.
 - `@env.args()` has the binary at index 0; task args start at 1.
 - A `.mbtx` file cannot start with a shebang; keep the toml task declaration.
 - Exit non-zero on failure.
