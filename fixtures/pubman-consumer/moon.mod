@@ -1,6 +1,6 @@
 name = "moonrockz/pubman-consumer"
 
-version = "0.4.1"
+version = "0.5.0"
 
 license = "Apache-2.0"
 

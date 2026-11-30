@@ -1,6 +1,6 @@
 name = "moonrockz/consumer"
 
-version = "0.4.1"
+version = "0.5.0"
 
 description = "Consumer fixture for zig-cross: a real cross-build target"
 

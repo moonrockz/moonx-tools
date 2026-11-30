@@ -6,6 +6,42 @@ is 0.x, a minor release can contain breaking changes.
 
 <!-- git-cliff: end of header -->
 
+## [0.5.0] - 2026-11-30
+
+`zig-cross doctor` now assesses the MoonBit `1.0.0-rc1+3c0520448` full runtime with moon `0.1.20261126` and Zig `0.17.1`. This runtime includes `limits.h` but still includes `sys/vnode.h` on macOS, so `ZC_LINUX_NAME_MAX` now says that the `-DNAME_MAX=255` flag is for `moonbitlang/async` C stubs, and the darwin shim stays. Zig `0.17.1` is also assessed for MoonBit 0.10.17 (full and sync), 0.10.18, 0.10.20 and the 0.10.15 no-fix check; Zig `0.17.0` stays accepted for the 0.10.x toolchains. zig-cross and pubman now run on `moonbitlang/core/async` and no longer depend on `moonbitlang/async` or `moonbitlang/x/sys`. A `doctor` probe now stops a tool as soon as its output passes 64 KiB, instead of collecting all of it first. The pinned toolchain is MoonBit `1.0.0-rc1+3c0520448` with Zig `0.17.1`, moonspec 0.13.0 and expect 0.8.0. This is a minor release because it adds a feature, the 1.0.0-rc1 and Zig 0.17.1 assessments.
+
+### 🚀 Features
+
+- *(zig-cross)* Assess MoonBit 1.0.0-rc1 and Zig 0.17.1 by @DamianReeves
+
+### 🐛 Bug fixes
+
+- *(zig-cross)* Stop a probe at the output limit while reading by @DamianReeves
+- *(bootstrap)* Extract the core library without Expand-Archive ([#24](https://github.com/moonrockz/moonx-tools/pull/24)) by @DamianReeves
+
+### 🚜 Refactoring
+
+- Migrate zig-cross and pubman to moonbitlang/core/async by @DamianReeves
+- *(scripts)* Migrate the task scripts to moonbitlang/core/async by @DamianReeves
+
+### 📚 Documentation
+
+- *(openspec)* Propose upgrade-moonbit-1-0-rc1 by @DamianReeves
+- *(openspec)* Archive upgrade-moonbit-1-0-rc1 by @DamianReeves
+
+### 🧪 Testing
+
+- *(pubman)* Export the consumer fixture with #export_name by @DamianReeves
+
+### 🏗️ Build and CI
+
+- *(mise)* Keep MOON_HOME defined before MoonBit is installed by @DamianReeves
+- Upgrade MoonBit to 1.0.0-rc1 and the latest tools by @DamianReeves
+- Acknowledge the experimental core async packages by @DamianReeves
+- *(scripts)* Use moonspec 0.13.0 and expect 0.8.0 without the async pin ([#25](https://github.com/moonrockz/moonx-tools/pull/25)) by @DamianReeves
+
+**Full changelog**: https://github.com/moonrockz/moonx-tools/compare/v0.4.1...v0.5.0
+
 ## [0.4.1] - 2026-11-07
 
 `zig-cross doctor` now assesses the MoonBit `0.10.20+65efd5b93` full runtime with moon `0.1.20261104`. This toolchain has the same `NAME_MAX` and `sys/vnode.h` defects as 0.10.18, so `doctor` reports the active `ZC_LINUX_NAME_MAX` and `ZC_DARWIN_VNODE_HEADER` header fixes instead of `ZC_TOOLCHAIN_UNVERIFIED`. `ZIG_CROSS_RUNTIME=sync` stays assessed for MoonBit 0.10.17 only. pubman now protects its lock, staging and temporary directory cleanup from task cancellation. The pinned toolchain is MoonBit `0.10.20+65efd5b93` with moonspec 0.12.0. This is a patch release because the commit since 0.4.0 is a `build` change, as for the 0.10.18 assessment in 0.3.2.
