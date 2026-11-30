@@ -86,5 +86,5 @@ test "parse_args flags and unknown commands" {
 
 ///|
 test "version text" {
-  inspect(version_text(), content="zig-cross 0.4.1")
+  inspect(version_text(), content="zig-cross 0.5.0")
 }

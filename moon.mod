@@ -1,6 +1,6 @@
 name = "moonx-tools-monorepo"
 
-version = "0.4.1"
+version = "0.5.0"
 
 description = "Command-line tools for MoonBit, runnable with moonx"
 
