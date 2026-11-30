@@ -12,7 +12,7 @@ async fn runtime_view(env : Environment) -> String? {
   }
   let source = env.toolchain_root.unwrap()
   let view = @fs.realpath(@fs.tmpdir(prefix="zig-cross-sync-"))
-  errdefer @fs.rmdir(view, recursive=true)
+  errdefer @fs.remove(view, recursive=true)
   for name in ["bin", "include", "share"] {
     if @fs.exists(source + "/" + name) {
       @fs.symlink(target=source + "/" + name, view + "/" + name)
@@ -28,9 +28,9 @@ async fn runtime_view(env : Environment) -> String? {
     name in [
       "runtime.c", "env.c", "sync_io.c", "utf.c", "backtrace.c", "c_buffer.c",
     ] {
-    @fs.write_file(
+    @fs.write_binary(
       view + "/lib/runtime/" + name,
-      @fs.read_file(source + "/lib/runtime/" + name),
+      @fs.read_binary(source + "/lib/runtime/" + name),
     )
   }
   Some(view)

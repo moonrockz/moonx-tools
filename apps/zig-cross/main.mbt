@@ -17,14 +17,14 @@ fn absolute(path : String) -> String {
 
 ///|
 async fn fail(message : String) -> Unit {
-  @stdio.stderr.write("❌ zig-cross: \{message}\n")
-  @sys.exit(1)
+  @stdio.stderr.text.write("❌ zig-cross: \{message}\n")
+  @env.exit(1)
 }
 
 ///|
 async fn write_script(path : String, text : String) -> Unit {
-  @fs.write_file(path, text, permission=0o755)
-  // write_file applies the permission only when it creates the file.
+  @fs.write_text(path, text, permission=0o755)
+  // write_text applies the permission only when it creates the file.
   @fs.chmod(path, 0o755)
 }
 
@@ -37,13 +37,13 @@ async fn prepare(
   detected : Environment,
 ) -> Map[String, String] {
   let dir = absolute(join(join(target_dir, "zig"), target.name()))
-  @fs.mkdir(dir, recursive=true, allow_exist=true)
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
   let cc = join(dir, "cc")
   let ar = join(dir, "ar")
   let flags = header_flags(target, detected, dir)
   if flags.contains("-idirafter") {
-    @fs.mkdir(join(dir, "include/sys"), recursive=true, allow_exist=true)
-    @fs.write_file(join(dir, "include/sys/vnode.h"), vnode_shim)
+    @fs.mkdir(join(dir, "include/sys"), recursive=true, allow_existing=true)
+    @fs.write_text(join(dir, "include/sys/vnode.h"), vnode_shim)
   }
   write_script(cc, cc_wrapper(target, header_fix=flags))
   write_script(ar, ar_wrapper(target))
@@ -60,11 +60,27 @@ priv struct Row {
 }
 
 ///|
+/// The `.exe` files at any depth below `dir`, or none when `dir` does not exist.
+async fn find_executables(dir : String) -> Array[String] {
+  guard @fs.exists(dir) else { return [] }
+  let found = []
+  for entry in @fs.readdir(dir, include_hidden=true) {
+    let path = join(dir, entry)
+    if @fs.kind(path) is Directory {
+      found.append(find_executables(path))
+    } else if entry.has_suffix(".exe") {
+      found.push(path)
+    }
+  }
+  found
+}
+
+///|
 async fn check_executable(target : Target, path : String) -> Row {
   let size = @fs.file_size(path)
   let file = @fs.open(path, mode=ReadOnly)
   defer file.close()
-  let header = file.read_some(max_len=4096).unwrap_or(b"")
+  let header = file.read().unwrap_or(b"")
   { target, path, size, problem: check_format(target, header), }
 }
 
@@ -85,12 +101,19 @@ async fn build_target(
   let args = ["build", "--target", "native", "--release", "--target-dir", out]
   args.append(paths)
   println("🔨 Building for \{target.name()}...")
-  let code = @shell.Cmd("moon", args, env~, stdout=Inherit, stderr=Inherit).status() catch {
-    error => {
-      @stdio.stderr.write("zig-cross: moon launch failed: \{error}\n")
-      1
+  let code = @process.run(
+      "moon",
+      args,
+      extra_env=env,
+      stdin=Empty,
+      stdout=Inherit,
+      stderr=Inherit,
+    ).exit_code catch {
+      error => {
+        @stdio.stderr.text.write("zig-cross: moon launch failed: \{error}\n")
+        1
+      }
     }
-  }
   if code != 0 {
     return [
       {
@@ -103,7 +126,7 @@ async fn build_target(
       },
     ]
   }
-  let found = @shell.glob(join(out, "native/release/build/**/*.exe"))
+  let found = find_executables(join(out, "native/release/build"))
   if found.is_empty() {
     return [
       {
@@ -180,7 +203,7 @@ async fn run_build(
     return 1
   }
   let view = runtime_view(detected)
-  defer (if view is Some(path) { @fs.rmdir(path, recursive=true) })
+  defer (if view is Some(path) { @fs.remove(path, recursive=true) })
   let rows = []
   for target in targets {
     rows.append(build_target(target, target_dir, paths, view, detected))
@@ -190,7 +213,7 @@ async fn run_build(
     for row in rows {
       if row.problem is Some(_) && !hinted.contains(row.target) {
         hinted.push(row.target)
-        @stdio.stderr.write(
+        @stdio.stderr.text.write(
           "zig-cross: run zig-cross doctor \{row.target.name()} for target-specific guidance.\n",
         )
       }
@@ -210,19 +233,19 @@ async fn run_exec(target : Target, argv : Array[String]) -> Int32 {
     return 1
   }
   let view = runtime_view(detected)
-  defer (if view is Some(path) { @fs.rmdir(path, recursive=true) })
+  defer (if view is Some(path) { @fs.remove(path, recursive=true) })
   let env = prepare(target, default_target_dir, detected)
   if view is Some(path) {
     env["MOON_TOOLCHAIN_ROOT"] = path
   }
-  let code = @shell.Cmd(
-    argv[0],
-    argv[1:].to_owned(),
-    env~,
-    stdin=Inherit,
-    stdout=Inherit,
-    stderr=Inherit,
-  ).status()
+  let code = @process.run(
+      argv[0],
+      argv[1:],
+      extra_env=env,
+      stdin=Inherit,
+      stdout=Inherit,
+      stderr=Inherit,
+    ).exit_code
   if code > 0 {
     code
   } else if code == 0 {
@@ -257,33 +280,35 @@ async fn main {
         }
         println(@json.to_json(report(empty, [], usage=message)).stringify())
       } else {
-        @stdio.stderr.write("❌ zig-cross: \{message}\n\n\{help_text()}\n")
+        @stdio.stderr.text.write(
+          "❌ zig-cross: \{message}\n\n\{help_text()}\n",
+        )
       }
-      @sys.exit(2)
+      @env.exit(2)
     }
     Ok(Doctor(targets~, json~)) => {
       let result = report(detect_environment(), targets)
       if json {
         println(@json.to_json(result).stringify())
       } else {
-        @stdio.stdout.write(report_text(result))
+        @stdio.stdout.text.write(report_text(result))
       }
       if result.status == "error" {
-        @sys.exit(1)
+        @env.exit(1)
       }
     }
-    Ok(Help) => @stdio.stdout.write(help_text() + "\n")
-    Ok(Version) => @stdio.stdout.write(version_text() + "\n")
+    Ok(Help) => @stdio.stdout.text.write(help_text() + "\n")
+    Ok(Version) => @stdio.stdout.text.write(version_text() + "\n")
     Ok(Build(target_dir~, targets~, paths~)) => {
       let code = run_build(target_dir, targets, paths)
       if code != 0 {
-        @sys.exit(code)
+        @env.exit(code)
       }
     }
     Ok(Exec(target~, argv~)) => {
       let code = run_exec(target, argv)
       if code != 0 {
-        @sys.exit(code)
+        @env.exit(code)
       }
     }
   }

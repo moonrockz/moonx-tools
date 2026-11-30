@@ -4,6 +4,9 @@
 _build/
 # Local MoonBit package cache directory.
 .mooncakes/
+# Package interfaces that moon 0.1.20261126 and later generate on check and test. The packages
+# here are executables, so the interfaces are not published or reviewed.
+pkg.generated.mbti
 
 # Coverage and Test Artifacts
 

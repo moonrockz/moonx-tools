@@ -57,7 +57,7 @@ test "Windows arm64 wrappers set the triple and filter host objects without head
 #cfg(target="native")
 async test "Windows arm64 wrappers execute with filtered arguments" {
   let dir = "_build/zig-cross-test"
-  @fs.mkdir(dir, recursive=true, allow_exist=true)
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
   assert_eq(
     run_wrapper(dir + "/cc-arm64", cc_wrapper(WindowsArm64), [
       "-c", "a.c", "-DMOONBIT_USE_SIMDUTF", "x/moonbit_simdutf.o", "y/simdutf.o",
@@ -136,16 +136,15 @@ async fn run_wrapper(
   args : Array[String],
 ) -> String {
   let script = text.replace(old="exec zig", new="exec echo")
-  @fs.write_file(path, script, permission=0o755)
-  let out = @shell.Cmd("/bin/sh", [path, ..args]).output()
-  out.stdout()
+  @fs.write_text(path, script, permission=0o755)
+  @process.run("/bin/sh", [path, ..args], stdout=Collect).stdout_text()
 }
 
 ///|
 #cfg(target="native")
 async test "cc_wrapper drops the filtered arguments and keeps the order" {
   let dir = "_build/zig-cross-test"
-  @fs.mkdir(dir, recursive=true, allow_exist=true)
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
   let out = run_wrapper(dir + "/cc", cc_wrapper(LinuxX64), [
     "-c", "a.c", "-DMOONBIT_USE_SIMDUTF", "x/moonbit_simdutf.o", "-O2", "y/simdutf.o",
     "z/libbacktrace.a", "-o", "out",
@@ -163,7 +162,7 @@ async test "cc_wrapper drops the filtered arguments and keeps the order" {
 #cfg(target="native")
 async test "ar_wrapper drops the simdutf objects and keeps the order" {
   let dir = "_build/zig-cross-test"
-  @fs.mkdir(dir, recursive=true, allow_exist=true)
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
   let out = run_wrapper(dir + "/ar", ar_wrapper(LinuxX64), [
     "rcs", "lib.a", "m.o", "p/moonbit_simdutf.o", "q/simdutf.o", "n.o",
   ])
@@ -181,8 +180,8 @@ async test "ar_wrapper drops the simdutf objects and keeps the order" {
 #cfg(target="native")
 async fn run_host_wrapper(os : String, args : Array[String]) -> String {
   let dir = "_build/zig-cross-test/" + os
-  @fs.mkdir(dir, recursive=true, allow_exist=true)
-  @fs.write_file(
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
+  @fs.write_text(
     dir + "/uname",
     "#!/bin/sh\necho " + os + "\n",
     permission=0o755,
@@ -190,9 +189,9 @@ async fn run_host_wrapper(os : String, args : Array[String]) -> String {
   @fs.chmod(dir + "/uname", 0o755)
   let cwd = @env.current_dir().unwrap_or(".")
   let script = cc_wrapper(Host).replace(old="exec zig", new="exec echo")
-  @fs.write_file(dir + "/cc", script, permission=0o755)
+  @fs.write_text(dir + "/cc", script, permission=0o755)
   let env = { "PATH": cwd + "/" + dir + ":/usr/bin:/bin" }
-  @shell.Cmd("/bin/sh", [dir + "/cc", ..args], env~).output().stdout()
+  @process.run("/bin/sh", [dir + "/cc", ..args], extra_env=env, stdout=Collect).stdout_text()
 }
 
 ///|
@@ -222,7 +221,7 @@ test "cc_wrapper without a header fix has no header fix line" {
 #cfg(target="native")
 async test "cc_wrapper adds the header fix only to MoonBit C sources" {
   let dir = "_build/zig-cross-test"
-  @fs.mkdir(dir, recursive=true, allow_exist=true)
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
   let linux = cc_wrapper(LinuxX64, header_fix=["-DNAME_MAX=255"])
   assert_eq(
     run_wrapper(dir + "/cc-fix", linux, [
@@ -255,7 +254,7 @@ async test "cc_wrapper adds the header fix only to MoonBit C sources" {
 #cfg(target="native")
 async test "host cc wrapper adds the header fix to MoonBit C sources" {
   let dir = "_build/zig-cross-test"
-  @fs.mkdir(dir, recursive=true, allow_exist=true)
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
   let host = cc_wrapper(Host, header_fix=["-DNAME_MAX=255"]).replace(
     old="$(uname -s)",
     new="Darwin",
@@ -278,11 +277,11 @@ async test "the vnode shim compiles for macOS targets with the SDK values" {
   @fs.mkdir(
     "_build/zig-cross-test/shim/include/sys",
     recursive=true,
-    allow_exist=true,
+    allow_existing=true,
   )
   let dir = @fs.realpath("_build/zig-cross-test/shim")
-  @fs.write_file(dir + "/include/sys/vnode.h", vnode_shim)
-  @fs.write_file(
+  @fs.write_text(dir + "/include/sys/vnode.h", vnode_shim)
+  @fs.write_text(
     dir + "/probe.c",
     (
       #|#include <stdio.h>
@@ -297,17 +296,22 @@ async test "the vnode shim compiles for macOS targets with the SDK values" {
     ),
   )
   for triple in ["aarch64-macos", "x86_64-macos"] {
-    let out = @shell.Cmd("zig", [
-      "cc",
-      "-target",
-      triple,
-      "-c",
-      "-o",
-      dir + "/" + triple + ".o",
-      "-idirafter",
-      dir + "/include",
-      dir + "/probe.c",
-    ]).output()
-    assert_eq(out.exit_code(), 0, msg=out.stderr())
+    let out = @process.run(
+      "zig",
+      [
+        "cc",
+        "-target",
+        triple,
+        "-c",
+        "-o",
+        dir + "/" + triple + ".o",
+        "-idirafter",
+        dir + "/include",
+        dir + "/probe.c",
+      ],
+      stdout=Collect,
+      stderr=Collect,
+    )
+    assert_eq(out.exit_code, 0, msg=out.stderr_text())
   }
 }

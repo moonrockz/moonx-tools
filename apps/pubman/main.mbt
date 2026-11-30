@@ -2,8 +2,8 @@
 async fn main {
   let r = request(@env.args()[1:].to_owned()) catch {
     err => {
-      @stdio.stderr.write(err.to_string() + "\n")
-      @sys.exit(2)
+      @stdio.stderr.text.write(err.to_string() + "\n")
+      @env.exit(2)
       abort("exit")
     }
   }
@@ -47,9 +47,9 @@ async fn main {
     "error": error,
   }
   if r.json {
-    @stdio.stdout.write(report.stringify() + "\n")
+    @stdio.stdout.text.write(report.stringify() + "\n")
   } else {
-    @stdio.stdout.write(
+    @stdio.stdout.text.write(
       r.command +
       ": " +
       (if code == 0 { "ok" } else { "failed" }) +
@@ -58,10 +58,10 @@ async fn main {
       "\n",
     )
     if error != Json::null() {
-      @stdio.stderr.write(error.stringify(indent=2) + "\n")
+      @stdio.stderr.text.write(error.stringify(indent=2) + "\n")
     }
   }
   if code != 0 {
-    @sys.exit(code)
+    @env.exit(code)
   }
 }

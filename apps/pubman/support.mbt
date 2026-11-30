@@ -146,7 +146,7 @@ async fn future_path(path : String) -> String {
 
 ///|
 async fn read_json(path : String) -> Json {
-  @json.parse(@fs.read_file(path).text())
+  @json.parse(@fs.read_text(path))
 }
 
 ///|
@@ -161,8 +161,8 @@ async fn write_json(host : Host, path : String, value : Json) -> Unit {
 
 ///|
 async fn copy_file(host : Host, src : String, dest : String) -> Unit {
-  host.mkdir(parent(dest), recursive=true, allow_exist=true)
-  host.write_file(dest, @fs.read_file(src), create_mode=CreateNew)
+  host.mkdir(parent(dest), recursive=true, allow_existing=true)
+  host.write_binary(dest, @fs.read_binary(src), create_mode=CreateNew)
 }
 
 ///|
@@ -172,7 +172,7 @@ fn digest(bytes : Bytes) -> String {
 
 ///|
 async fn file_digest(path : String) -> String {
-  digest(@fs.read_file(path).binary())
+  digest(@fs.read_binary(path))
 }
 
 ///|
@@ -215,8 +215,14 @@ fn real_host(preview : Bool) -> Host {
       }
     },
     run: async fn(cmd, args, cwd) {
-      let (code, out, err) = @process.collect_output(cmd, args[:], cwd=cwd[:])
-      (code, out.text(), err.text())
+      let result = @process.run(
+        cmd,
+        args[:],
+        cwd=cwd[:],
+        stdout=Collect,
+        stderr=Collect,
+      )
+      (result.exit_code, result.stdout_text(), result.stderr_text())
     },
   }
 }
@@ -290,21 +296,32 @@ async fn Host::mkdir(
   self : Host,
   path : String,
   recursive~ : Bool = false,
-  allow_exist~ : Bool = false,
+  allow_existing~ : Bool = false,
 ) -> Unit {
   (self.mutation)("mkdir " + path)
-  @fs.mkdir(path, recursive~, allow_exist~)
+  @fs.mkdir(path, recursive~, allow_existing~)
 }
 
 ///|
 async fn Host::write_file(
   self : Host,
   path : String,
-  data : &@io.Data,
+  text : String,
   create_mode~ : @fs.CreateMode = CreateOrTruncate,
 ) -> Unit {
   (self.mutation)("write " + path)
-  @fs.write_file(path, data, create_mode~)
+  @fs.write_text(path, text, create_mode~)
+}
+
+///|
+async fn Host::write_binary(
+  self : Host,
+  path : String,
+  data : Bytes,
+  create_mode~ : @fs.CreateMode = CreateOrTruncate,
+) -> Unit {
+  (self.mutation)("write " + path)
+  @fs.write_binary(path, data, create_mode~)
 }
 
 ///|
@@ -341,7 +358,7 @@ async fn Host::rmdir(
   recursive~ : Bool = false,
 ) -> Unit {
   (self.mutation)("rmdir " + path)
-  @fs.rmdir(path, recursive~)
+  @fs.remove(path, recursive~)
 }
 
 ///|
