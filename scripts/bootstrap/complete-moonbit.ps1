@@ -16,7 +16,13 @@ try {
     $archive = Join-Path $install 'core.zip'
     Write-Output "Downloading core: $url"
     Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $archive
-    Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $install 'lib') -Force
+    # Expand-Archive from a newer Microsoft.PowerShell.Archive module calls a three-argument
+    # ZipFile.ExtractToDirectory that Windows PowerShell 5.1 (.NET Framework) does not have. The
+    # two-argument form works in both; it does not overwrite, so remove an earlier core first.
+    $core = Join-Path $install 'lib/core'
+    if (Test-Path -LiteralPath $core) { Remove-Item -LiteralPath $core -Recurse -Force }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, (Join-Path $install 'lib'))
     Remove-Item -LiteralPath $archive
     Push-Location (Join-Path $install 'lib/core')
     try {
