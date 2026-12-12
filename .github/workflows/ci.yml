@@ -24,7 +24,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Install mise and the pinned toolchain
         uses: ./.github/actions/setup
         with:
@@ -46,7 +46,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install mise and the pinned toolchain
         uses: ./.github/actions/setup
@@ -70,7 +70,7 @@ jobs:
         target: [wasm, wasm-gc, js, native]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install mise and the pinned toolchain
         uses: ./.github/actions/setup
@@ -91,7 +91,7 @@ jobs:
         target: [wasm, wasm-gc, js, native]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install mise and the pinned toolchain
         uses: ./.github/actions/setup
@@ -108,7 +108,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install mise and the pinned toolchain
         uses: ./.github/actions/setup
@@ -125,7 +125,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install mise and the pinned toolchain
         uses: ./.github/actions/setup
@@ -152,7 +152,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install mise and the pinned toolchain
         uses: ./.github/actions/setup
@@ -233,7 +233,7 @@ jobs:
       SYNC_MOONBIT_VERSION: 0.10.17+d971670cd
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install mise and the pinned toolchain
         uses: ./.github/actions/setup
