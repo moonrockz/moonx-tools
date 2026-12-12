@@ -8,7 +8,9 @@ is 0.x, a minor release can contain breaking changes.
 
 ## [0.5.1] - 2026-12-12
 
-<!-- Highlights: replace this comment with a few sentences on what this release brings. -->
+`zig-cross doctor` now recognizes the stock MoonBit `1.0.0-rc2+ca74ebe6d` full runtime with Moon `0.1.20261207` and Zig `0.17.1`. It reports the Linux and macOS header workarounds for this combination and still flags modified runtimes as unverified. Sync mode remains limited to MoonBit `0.10.17+d971670cd`.
+
+Both CLIs now use `moonbitlang/x` 0.5.10. The pubman consumer tests run with Node 26.15.0 and Playwright 1.66.0 (Chromium revision 1259).
 
 ### 🏗️ Build and CI
 
