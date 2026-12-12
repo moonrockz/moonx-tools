@@ -15,5 +15,5 @@ preferred_target = "wasm"
 description = "Cross-compile MoonBit native binaries with zig"
 
 import {
-  "moonbitlang/x@0.5.9",
+  "moonbitlang/x@0.5.10",
 }
