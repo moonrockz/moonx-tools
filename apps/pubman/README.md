@@ -135,9 +135,9 @@ Never remove a lock while another command is active.
 ## Verification
 
 Install `moon`, Node/npm, `tsc`, `playwright`, Chromium, `unzip`, `zip` and `tar`
-before using the complete lifecycle. Repository mise pins Node 24.14.1, npm
-11.11.0 through Node, TypeScript 5.9.3 and Playwright 1.64.1, with Chromium
-156.0.8078.4 revision 1248. Install Chromium explicitly:
+before using the complete lifecycle. Repository mise pins Node 26.15.0, npm
+11.21.3 through Node, TypeScript 7.0.2 and Playwright 1.66.0, with Chromium
+160.0.8195.19 revision 1259. Install Chromium explicitly:
 
 ```sh
 mise install

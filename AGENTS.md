@@ -6,7 +6,7 @@ MoonBit monorepo for command-line tools runnable with `moonx`. Currently holds
 ## Toolchain
 
 - `mise` installs and pins every tool (`.config/mise/config.toml`). Run `mise trust` and then `mise install` once.
-- MoonBit `1.0.0-rc1+3c0520448` (Moon `0.1.20261126`), Zig `0.17.1`. Change the MoonBit version in the version field and in each URL together.
+- MoonBit `1.0.0-rc2+ca74ebe6d` (Moon `0.1.20261207`), Zig `0.17.1`. Change the MoonBit version in the version field and in each URL together.
 - `windows-arm64` uses MoonBit's x64 archive under emulation. The mise post-install hook completes core, `moonx` and the registry on every supported host; mise sets `MOON_HOME` to that install.
 - General repository tasks support Windows. Tests print skips for pubman on every backend and zig-cross on native; zig-cross itself still needs Linux or macOS.
 - `moon.work` lists workspace members (`apps/*`, `fixtures/*`). `moon build`, `moon test`, `moon check`, `moon fmt` at the root act on all of them.
@@ -29,7 +29,7 @@ the core library before MoonBit scripts can compile and run through mise's post-
 
 - Put the script in `scripts/` and run it with `moonx scripts/<name>.mbtx`.
 - Declare its mise task in `.config/mise/config.toml`: `run = "moonx scripts/<name>.mbtx"`.
-- Use the standard library for I/O: `moonbitlang/core/async/process`, `moonbitlang/core/async/fs` and `moonbitlang/core/async/stdio` for processes/files/stdio, and `moonbitlang/core/env` for args, env and `exit`. Core imports take no version. Pin each mooncakes import: `"moonbitlang/x@0.5.9/crypto"`. Do not add the standalone `moonbitlang/async` package.
+- Use the standard library for I/O: `moonbitlang/core/async/process`, `moonbitlang/core/async/fs` and `moonbitlang/core/async/stdio` for processes/files/stdio, and `moonbitlang/core/env` for args, env and `exit`. Core imports take no version. Pin each mooncakes import: `"moonbitlang/x@0.5.10/crypto"`. Do not add the standalone `moonbitlang/async` package.
 - `@env.args()` has the binary at index 0; task args start at 1.
 - A `.mbtx` file cannot start with a shebang; keep the toml task declaration.
 - Exit non-zero on failure.

@@ -377,6 +377,33 @@ test "MoonBit 1.0.0-rc1 is assessed with Zig 0.17.1 and no runtime NAME_MAX defe
 }
 
 ///|
+test "MoonBit RC2 requires the stock runtime and only supports full mode" {
+  let env = {
+    ..rc1_environment(),
+    compiler: Some("1.0.0-rc2+ca74ebe6d"),
+    moon: Some("0.1.20261207"),
+    runtime_fingerprint: Some(
+      "d1633b88640f20214afd4901ff13a1ef3f654218cbf3f8206d4c76b32fabc3aa",
+    ),
+  }
+  let result = report(env, [LinuxX64, DarwinArm64])
+  assert_eq(result.findings.map(f => f.code), [
+    "ZC_LINUX_NAME_MAX", "ZC_DARWIN_VNODE_HEADER",
+  ])
+  assert_true(
+    result.findings[0].message.contains(
+      "The MoonBit runtime includes limits.h.",
+    ),
+  )
+  assert_true(result.findings[0].message.contains("-DNAME_MAX=255"))
+  assert_false(sync_eligible(env))
+  let modified = report({ ..env, runtime_fingerprint: Some("custom"), }, [
+    LinuxX64,
+  ])
+  assert_eq(modified.findings.map(f => f.code), ["ZC_TOOLCHAIN_UNVERIFIED"])
+}
+
+///|
 test "every assessed toolchain supports Zig 0.17.1" {
   let toolchains = [
     ("0.10.17+d971670cd", "0.1.20261023", stock_runtime_fingerprint),
@@ -388,6 +415,9 @@ test "every assessed toolchain supports Zig 0.17.1" {
     ),
     (
       "1.0.0-rc1+3c0520448", "0.1.20261126", "e770e94f1be50932016ce5071f2a4af7c2e36693c9545ee54c32ac341fb679e3",
+    ),
+    (
+      "1.0.0-rc2+ca74ebe6d", "0.1.20261207", "d1633b88640f20214afd4901ff13a1ef3f654218cbf3f8206d4c76b32fabc3aa",
     ),
   ]
   for toolchain in toolchains {

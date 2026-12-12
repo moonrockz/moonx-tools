@@ -105,6 +105,13 @@ let assessed_toolchains : Array[Assessment] = [
     zig: ["0.17.1"],
     name_max_defect: false,
   },
+  {
+    compiler: "1.0.0-rc2+ca74ebe6d",
+    moon: "0.1.20261207",
+    fingerprint: "d1633b88640f20214afd4901ff13a1ef3f654218cbf3f8206d4c76b32fabc3aa",
+    zig: ["0.17.1"],
+    name_max_defect: false,
+  },
 ]
 
 ///|
